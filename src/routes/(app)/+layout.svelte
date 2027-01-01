@@ -7,6 +7,7 @@
   import Btn from '../../lib/components/ui/Btn.svelte';
   import Logo from '../../lib/components/ui/Logo.svelte';
   import DisplayModeToggle from '../../lib/components/shell/DisplayModeToggle.svelte';
+  import MajorBanner from '../../lib/components/shell/MajorBanner.svelte';
   import SearchPalette from '../../lib/components/shell/SearchPalette.svelte';
   import SidebarNav from '../../lib/components/shell/SidebarNav.svelte';
   import PerformanceFormDialog from '../../lib/components/performances/PerformanceFormDialog.svelte';
@@ -68,8 +69,7 @@
   </aside>
 
   <div class="flex min-w-0 flex-1 flex-col">
-    <!-- The Major Performance banner goes here, across the top of every screen (#32). -->
-    <div id="major-performance-banner"></div>
+    {#if data.majorBanner !== null}<MajorBanner banner={data.majorBanner} />{/if}
 
     <header class="flex items-center gap-2 border-b px-3 py-2 lg:hidden">
       <Btn

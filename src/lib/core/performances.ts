@@ -3,7 +3,7 @@
 import type { DialogCopy } from './admin-dialogs';
 import { choirTimeOf, instantOfChoirTime, localDateTimeOf, type ChoirTimeZone } from './choir-time';
 import type { Permission } from './permissions';
-import type { PieceSummary } from './pieces';
+import type { PieceId, PieceSummary } from './pieces';
 import {
   defaultPlaythroughOptions,
   resolvePlaythrough,
@@ -206,12 +206,64 @@ export const performanceWhenAndWhere = (
 const dayNumber = (moment: Date, zone: ChoirTimeZone): number =>
   Date.parse(`${choirTimeOf(moment, zone).slice(0, 'YYYY-MM-DD'.length)}T00:00Z`) / 86_400_000;
 
+/** How many days ahead a moment is, by the calendar in the Choir Time Zone. */
+const daysUntil = (moment: Date, now: Date, zone: ChoirTimeZone): number =>
+  dayNumber(moment, zone) - dayNumber(now, zone);
+
 /** How soon a Performance starts, counting days in the Choir Time Zone: `On now`, `Today`, `In 3 days`. */
 export const startsIn = (startsAt: Date, endsAt: Date, now: Date, zone: ChoirTimeZone): string => {
   if (startsAt <= now && now < endsAt) return 'On now';
-  const days = dayNumber(startsAt, zone) - dayNumber(now, zone);
+  const days = daysUntil(startsAt, now, zone);
   if (days === 0) return 'Today';
   return days === 1 ? 'Tomorrow' : `In ${days.toString()} days`;
+};
+
+/** What the banner says about a Major Performance. */
+export type MajorBanner = {
+  readonly id: PerformanceId;
+  readonly name: string;
+  /** The day it starts, such as `Sun 11 Oct 2026`. */
+  readonly day: string;
+  readonly startsIn: string;
+};
+
+/** The furthest ahead the banner can be set to start, short of always showing. */
+export const majorBannerMaxDays = 365;
+
+/**
+ * The closest upcoming Major Performance, as every screen's banner shows it, or null with none or
+ * when it is more than `daysBefore` days away in the Choir Time Zone. A null `daysBefore` always
+ * shows it.
+ */
+export const majorBannerOf = (
+  performances: readonly SidebarPerformance[],
+  now: Date,
+  zone: ChoirTimeZone,
+  daysBefore: number | null,
+): MajorBanner | null => {
+  const { next } = homeTimeline(
+    performances.filter(({ isMajor }) => isMajor),
+    now,
+  );
+  if (next === null) return null;
+  const { id, name, startsAt, endsAt } = next;
+  if (daysBefore !== null && daysUntil(startsAt, now, zone) > daysBefore) return null;
+  return { id, name, day: dayIn(startsAt, zone), startsIn: startsIn(startsAt, endsAt, now, zone) };
+};
+
+/** Which Performances hold which Pieces: one entry per Piece per Performance. */
+type PerformanceEntry = { readonly pieceId: PieceId; readonly performanceId: PerformanceId };
+
+/** The upcoming Performances a Piece is in, for its row in the Repertoire, in the order given. */
+export const upcomingWith = (
+  piece: PieceId,
+  entries: readonly PerformanceEntry[],
+  performances: readonly SidebarEntry[],
+): readonly SidebarEntry[] => {
+  const holding = new Set(
+    entries.filter(({ pieceId }) => pieceId === piece).map(({ performanceId }) => performanceId),
+  );
+  return performances.filter(({ id, archived }) => !archived && holding.has(id));
 };
 
 /**
@@ -227,13 +279,16 @@ export const toggleTicked = <Id>(ticked: readonly Id[], id: Id, on: boolean): re
 export const mayCreatePerformance = (held: readonly Permission[]): boolean =>
   held.includes('append');
 
-export type PerformanceAction = 'edit' | 'delete';
+export type PerformanceAction = 'edit' | 'major' | 'delete';
 
-/** The Performance actions shown: Edit (name, times, venue) needs `update`, Delete `delete`. */
+/**
+ * The Performance actions shown: Edit (name, times, venue) and marking it major or not need
+ * `update`, Delete `delete`.
+ */
 export const performanceActionsFor = (
   held: readonly Permission[],
 ): readonly PerformanceAction[] => [
-  ...(held.includes('update') ? (['edit'] as const) : []),
+  ...(held.includes('update') ? (['edit', 'major'] as const) : []),
   ...(held.includes('delete') ? (['delete'] as const) : []),
 ];
 

@@ -68,6 +68,11 @@ export const updatePerformance = command(
     ),
 );
 
+export const markPerformance = command(
+  Schema.Struct({ performance: PerformanceIdSchema, major: Schema.Literals(['yes', 'no']) }),
+  ({ performance, major }) => ask('markPerformance', { id: performance, isMajor: major === 'yes' }),
+);
+
 export const deletePerformance = command(
   Schema.Struct({ performance: PerformanceIdSchema }),
   ({ performance }) => ask('deletePerformance', { id: performance }),

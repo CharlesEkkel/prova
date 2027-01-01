@@ -160,6 +160,7 @@ export const addPerformance = async (
   startsAt = '2030-06-01T18:00:00Z',
   endsAt = '2030-06-01T20:00:00Z',
   venue = '',
+  isMajor = false,
 ): Promise<string> =>
   valueOf(
     (await owner()).call('addPerformance', {
@@ -167,7 +168,7 @@ export const addPerformance = async (
       startsAt: new Date(startsAt),
       endsAt: new Date(endsAt),
       venue,
-      isMajor: false,
+      isMajor,
       pieces,
     }),
   );

@@ -12,11 +12,10 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals }) => {
   const { visitor, services } = locals;
   const held = visitor.stage === 'ready' ? visitor.permissions : [];
-  const mayAddToPerformances = mayChangeRunningOrder(held);
   const [pieces, performanceEntries] = await Promise.all([
     valueOrNull(services, ask('repertoire')),
-    // "Add to a Performance…" ticks the ones each Piece is in already.
-    mayAddToPerformances ? valueOrNull(services, ask('performanceEntries')) : Promise.resolve([]),
+    // Each row names them, and "Add to a Performance…" ticks them.
+    valueOrNull(services, ask('performanceEntries')),
   ]);
   if (pieces === null || performanceEntries === null) {
     error(503, 'The Repertoire could not be loaded. Try again in a moment.');
@@ -27,7 +26,7 @@ export const load: PageServerLoad = async ({ locals }) => {
     performanceEntries,
     mayAdd: mayAddPiece(held),
     rowActions: pieceActionsFor(held),
-    mayAddToPerformances,
+    mayAddToPerformances: mayChangeRunningOrder(held),
   };
 };
 

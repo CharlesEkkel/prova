@@ -113,6 +113,7 @@ test.describe('Home', () => {
       .click();
     await expect(page.getByRole('menuitem')).toHaveText([
       'Edit Performance…',
+      'Mark as major',
       'Delete Performance…',
     ]);
     await page.getByRole('menuitem', { name: 'Edit Performance…' }).click();

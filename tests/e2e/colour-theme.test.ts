@@ -20,7 +20,8 @@ const setInDatabase = async (theme: ColourTheme): Promise<void> => {
 };
 
 test.afterEach(async () => {
-  await setInDatabase('forest');
+  // A skipped test gets here too, and would change the theme under the one that is running.
+  if (test.info().project.name === 'desktop') await setInDatabase('forest');
 });
 
 const accentOf = (page: Page): Promise<string | null> =>

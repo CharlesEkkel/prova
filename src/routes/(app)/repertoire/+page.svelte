@@ -12,7 +12,7 @@
   import Modal from '../../../lib/components/ui/Modal.svelte';
   import { card } from '../../../lib/components/ui/styles';
   import { actionPath, formActions } from '../../../lib/core/paths';
-  import { addToPerformanceChoices } from '../../../lib/core/performances';
+  import { addToPerformanceChoices, upcomingWith } from '../../../lib/core/performances';
   import { pieceDialogCopy, type RepertoireEntry } from '../../../lib/core/pieces';
   import { closeOnSuccess } from '../../../lib/shell/enhance';
   import type { ActionData, PageData } from './$types';
@@ -110,13 +110,16 @@
   <ul class="flex flex-col gap-2" aria-label="Pieces">
     {#each data.pieces as piece (piece.id)}
       {const rowActions = $derived(actionsOf(piece))}
+      {const performances = $derived(
+        upcomingWith(piece.id, data.performanceEntries, data.performances),
+      )}
       <li data-testid="piece">
         <div class="{card} {rowActions.length === 0 ? '' : 'pr-1'}">
           {#if rowActions.length === 0}
-            <PieceLink {piece} />
+            <PieceLink {piece} {performances} />
           {:else}
             <ManageMenu actions={rowActions} label="Actions for {piece.title}">
-              <PieceLink {piece} />
+              <PieceLink {piece} {performances} />
             </ManageMenu>
           {/if}
         </div>

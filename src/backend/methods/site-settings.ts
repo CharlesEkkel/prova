@@ -4,6 +4,7 @@ import { Effect, Schema } from 'effect';
 import { SqlClient } from 'effect/sql';
 import { choirTimeZoneOf } from '../../lib/core/choir-time';
 import { colourThemes } from '../../lib/core/colour-theme';
+import { majorBannerMaxDays } from '../../lib/core/performances';
 import { rowAs } from '../database';
 import { Nothing } from '../inputs';
 import { method } from '../method';
@@ -19,8 +20,13 @@ const siteSettings = method({
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
       const row = yield* rowAs(
-        Schema.Struct({ colourTheme: Theme, choirTimeZone: Schema.String }),
-        sql`select colour_theme as "colourTheme", choir_time_zone as "choirTimeZone" from site_settings`,
+        Schema.Struct({
+          colourTheme: Theme,
+          choirTimeZone: Schema.String,
+          majorBannerDays: Schema.NullOr(Schema.Int),
+        }),
+        sql`select colour_theme as "colourTheme", choir_time_zone as "choirTimeZone",
+          major_banner_days as "majorBannerDays" from site_settings`,
       );
       return row ?? (yield* Effect.die('the site settings row is missing'));
     }),
@@ -49,6 +55,20 @@ const setChoirTimeZone = method({
     }),
 });
 
+/** Sets how many days before a Major Performance its banner starts; null always shows it. */
+const setMajorBannerDays = method({
+  access: 'manage-users',
+  input: Schema.Struct({ days: Schema.NullOr(Schema.Int) }),
+  run: ({ days }) =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      if (days !== null && (days < 0 || days > majorBannerMaxDays)) {
+        return yield* new Invalid({ rule: 'input' });
+      }
+      yield* sql`update site_settings set major_banner_days = ${days}`;
+    }),
+});
+
 /** How big an upload may be here, for the screens to say. The same settings are what refuses one. */
 const uploadLimits = method({
   access: 'read',
@@ -56,4 +76,10 @@ const uploadLimits = method({
   run: () => UploadLimits,
 });
 
-export const siteSettingMethods = { siteSettings, uploadLimits, setColourTheme, setChoirTimeZone };
+export const siteSettingMethods = {
+  siteSettings,
+  uploadLimits,
+  setColourTheme,
+  setChoirTimeZone,
+  setMajorBannerDays,
+};
