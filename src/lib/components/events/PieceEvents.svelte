@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The "In Events" list on a Piece's page: each Event it is in, upcoming first, as a
+  // The "In Events" list on a Piece's page: each Event it is in but past Rehearsals, upcoming first, as a
   // link that opens that Event's Overview on this page.
   import { Calendar } from '@lucide/svelte';
   import type { ChoirTimeZone } from '../../core/choir-time';

@@ -176,11 +176,12 @@ export const newChoir = async (options: Options = {}) => {
     { startsAt = '2027-05-01T18:00:00Z', endsAt = '2027-05-01T20:00:00Z' } = {},
   ) =>
     valueOf(
-      librarian.call('addEvent', {
+      librarian.call('addPerformance', {
         name: `Concert ${randomUUID()}`,
         startsAt: new Date(startsAt),
         endsAt: new Date(endsAt),
         venue: '',
+        notes: '',
         isMajor: false,
         pieces,
       }),

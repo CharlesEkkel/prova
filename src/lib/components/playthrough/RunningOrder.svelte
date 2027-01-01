@@ -1,15 +1,18 @@
 <script lang="ts">
-  // A Play-through's running order: every Piece with what the Singer would hear on it, the current
+  // A Play-through's running order or practice list: every Piece with what the Singer would hear on it, the current
   // one highlighted and the ones with nothing to play dashed. Tapping a row jumps there.
   import { overviewRowText, type PlaythroughEntry } from '../../core/playthrough';
   import type { RunPiece } from '../../core/playthrough-run';
   import HeardLabel from '../HeardLabel.svelte';
 
   const {
+    title,
     entries,
     currentIndex,
     onJump,
   }: {
+    /** What the Event's Pieces are called. */
+    readonly title: string;
     readonly entries: readonly PlaythroughEntry<RunPiece>[];
     /** The Piece the Play-through is at, or null when it is over. */
     readonly currentIndex: number | null;
@@ -22,7 +25,7 @@
     id="running-order-heading"
     class="mb-2 text-xs font-semibold tracking-wider text-zinc-500 uppercase"
   >
-    Running order
+    {title}
   </h2>
   <ol class="flex flex-col gap-1.5">
     {#each entries as entry, index (entry.piece.id)}

@@ -1,5 +1,6 @@
 <script lang="ts">
-  // Home: a timeline of Events. The next one is the hero on the rail, later ones follow it.
+  // Home: a timeline of Events. The next one is the hero on the rail, later ones follow it,
+  // and Rehearsals look plainer than Performances.
   // Every tile opens its Event Overview; nothing here starts playback.
   import { Collapsible } from 'bits-ui';
   import { ChevronDown, ChevronRight, Plus } from '@lucide/svelte';
@@ -98,7 +99,11 @@
             class="absolute top-6 -left-[2.1rem] size-4 rounded-full border-4 border-zinc-50 bg-primary-500 lg:-left-[3.1rem] dark:border-zinc-950"
             aria-hidden="true"
           ></span>
-          <EventManageMenu event={data.next} {...menuProps} overlay="on-primary">
+          <EventManageMenu
+            event={data.next}
+            {...menuProps}
+            overlay={data.next.kind === 'performance' ? 'on-primary' : 'plain'}
+          >
             <EventTile tile={data.next} hero choirTimeZone={data.choirTimeZone} />
           </EventManageMenu>
         </li>
@@ -113,7 +118,9 @@
           <span
             class="absolute top-6 -left-[2.05rem] size-3.5 rounded-full border-2 border-zinc-50 lg:-left-[3.05rem] dark:border-zinc-950 {tile.isMajor
               ? 'bg-amber-400'
-              : 'bg-primary-500'}"
+              : tile.kind === 'performance'
+                ? 'bg-primary-500'
+                : 'bg-zinc-400 dark:bg-zinc-600'}"
             aria-hidden="true"
           ></span>
           <EventManageMenu event={tile} {...menuProps} overlay="plain">
@@ -133,4 +140,5 @@
   event={null}
   choirTimeZone={data.choirTimeZone}
   repertoire={data.repertoire}
+  events={data.events}
 />

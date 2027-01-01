@@ -2,7 +2,7 @@
   import { ArrowLeft, CalendarPlus, Pencil } from '@lucide/svelte';
   import AddToEventsDialog from '../../../../lib/components/events/AddToEventsDialog.svelte';
   import PieceEvents from '../../../../lib/components/events/PieceEvents.svelte';
-  import { addToEventChoices } from '../../../../lib/core/events';
+  import { addToEventChoices, findableEvents } from '../../../../lib/core/events';
   import PieceDetails from '../../../../lib/components/PieceDetails.svelte';
   import PieceFormDialog from '../../../../lib/components/PieceFormDialog.svelte';
   import PlaybackScope from '../../../../lib/components/PlaybackScope.svelte';
@@ -51,7 +51,9 @@
         ]
       : []),
   ]);
-  const inEvents = $derived(data.events.filter(({ id }) => data.pieceIsIn.includes(id)));
+  const inEvents = $derived(
+    findableEvents(data.events).filter(({ id }) => data.pieceIsIn.includes(id)),
+  );
 
   let uploading = $state(false);
   let uploadingScore = $state(false);
@@ -146,7 +148,7 @@
   }}
   pieceId={piece.id}
   pieceTitle={piece.title}
-  choices={addToEventChoices(data.events, data.pieceIsIn, new Date())}
+  choices={addToEventChoices(data.events, data.pieceIsIn)}
   choirTimeZone={data.choirTimeZone}
 />
 

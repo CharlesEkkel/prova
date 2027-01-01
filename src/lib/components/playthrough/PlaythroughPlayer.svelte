@@ -7,7 +7,7 @@
   import { untrack } from 'svelte';
   import { Play, RotateCcw } from '@lucide/svelte';
   import { playthroughPath, trackAudioPath } from '../../core/paths';
-  import type { EventId } from '../../core/events';
+  import { pieceListNames, type EventId, type EventKind } from '../../core/events';
   import {
     choiceOptions,
     defaultChoice,
@@ -48,7 +48,11 @@
     overview,
     player,
   }: {
-    readonly event: { readonly id: EventId; readonly name: string };
+    readonly event: {
+      readonly id: EventId;
+      readonly name: string;
+      readonly kind: EventKind;
+    };
     readonly pieces: readonly RunPiece[];
     readonly voiceParts: readonly VoicePart[];
     /** The Singer's default Voice Part. */
@@ -197,6 +201,9 @@
             <p class="text-sm text-zinc-500">Piece {at.index + 1} of {entries.length}</p>
             <h1 class="text-2xl font-semibold tracking-tight">{piece.title}</h1>
             <p class="text-zinc-500">{piece.composer}</p>
+            {#if piece.note !== ''}
+              <p class="mt-2 wrap-anywhere" data-testid="note">{piece.note}</p>
+            {/if}
           </div>
 
           {#if piece.tracks.length > 0}
@@ -282,6 +289,7 @@
     </div>
 
     <RunningOrder
+      title={pieceListNames[event.kind]}
       {entries}
       currentIndex={at?.index ?? null}
       onJump={(index) => {

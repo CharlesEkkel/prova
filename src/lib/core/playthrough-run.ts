@@ -11,6 +11,8 @@ import type { Score } from './scores';
 export type RunPiece = PieceSummary & {
   readonly tracks: readonly PracticeTrack[];
   readonly choirScore: Score | null;
+  /** Its note in a Rehearsal; empty when it has none. */
+  readonly note: string;
 };
 
 /**

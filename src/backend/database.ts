@@ -4,12 +4,16 @@ import { Migrator, SqlClient, type Statement } from 'effect/sql';
 import { initial } from './migrations/0001_initial';
 import { majorBanner } from './migrations/0002_major_banner';
 import { events } from './migrations/0003_events';
+import { rehearsals } from './migrations/0004_rehearsals';
+import { eventNotes } from './migrations/0005_event_notes';
 import { setOwnerEmails } from './owners';
 
 export const migrations = {
   '0001_initial': initial,
   '0002_major_banner': majorBanner,
   '0003_events': events,
+  '0004_rehearsals': rehearsals,
+  '0005_event_notes': eventNotes,
 };
 
 /**

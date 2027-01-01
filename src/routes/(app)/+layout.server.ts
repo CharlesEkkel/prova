@@ -8,7 +8,7 @@ import {
   eventActionsFor,
   eventIdOf,
   pieceRowActionsFor,
-  sidebarEvents,
+  listedEvents,
 } from '../../lib/core/events';
 import type { PieceSummary } from '../../lib/core/pieces';
 import { ask } from '../../lib/shell/backend';
@@ -45,7 +45,7 @@ export const load: LayoutServerLoad = async ({ locals: { visitor, services }, ur
     voicePartId: visitor.voicePart.id,
     // Only a ready Singer sees the Admin link; the admin routes refuse everyone else regardless.
     showAdminLink: mayOpenAdmin(visitor.permissions),
-    events: sidebarEvents(events, now),
+    events: listedEvents(events, now),
     majorBanner: majorBannerOf(events, now, choirTimeZone, majorBannerDays),
     choirTimeZone,
     // The backend enforces these; they only decide what to show.

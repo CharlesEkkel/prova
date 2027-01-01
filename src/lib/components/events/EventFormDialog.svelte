@@ -1,28 +1,37 @@
 <script lang="ts">
-  // The dialog that creates an Event (no `event`) or edits one: name, start, end and venue,
-  // entered in the Choir Time Zone. Creating also takes the major mark and the first Pieces, from a
-  // searchable checklist of the Repertoire kept in the order they were ticked. It posts to the
-  // Event actions from whatever page it is on and shows a refusal inside itself.
+  // The dialog that creates an Event (no `event`) or edits one: name, start, end, venue and notes,
+  // entered in the Choir Time Zone. Creating first asks which kind it is, and also takes the first
+  // Pieces, a Performance's major mark and how long a Rehearsal repeats. It posts to the Event
+  // actions from whatever page it is on and shows a refusal inside itself.
   import { enhance } from '$app/forms';
   import { goto } from '$app/navigation';
   import { choirTimeOf, type ChoirTimeZone } from '../../core/choir-time';
   import { overviewLink, formActions, eventActionPath } from '../../core/paths';
-  import { eventDialogCopy, toggleTicked, type EventDetails } from '../../core/events';
-  import type { PieceId, PieceSummary } from '../../core/pieces';
-  import { matchingPieces } from '../../core/search';
+  import {
+    eventDialogCopy,
+    eventKindNames,
+    eventNotesMaxLength,
+    weeklyMaxCount,
+    type EventDetails,
+    type EventKind,
+    type SidebarEntry,
+  } from '../../core/events';
+  import type { PieceSummary } from '../../core/pieces';
   import { submitEventForm, type EventFormOutcome } from '../../shell/enhance';
   import AlertMessage from '../AlertMessage.svelte';
   import Btn from '../ui/Btn.svelte';
   import CheckRow from '../ui/CheckRow.svelte';
   import Modal from '../ui/Modal.svelte';
-  import { fieldLabel, hint, input } from '../ui/styles';
+  import { card, fieldLabel, hint, input } from '../ui/styles';
+  import FirstPieces from './FirstPieces.svelte';
 
   const {
     open,
     onClose,
     event,
     choirTimeZone,
-    repertoire,
+    repertoire = [],
+    events = [],
   }: {
     readonly open: boolean;
     readonly onClose: () => void;
@@ -30,26 +39,26 @@
     readonly event: EventDetails | null;
     readonly choirTimeZone: ChoirTimeZone;
     /** The Pieces a new Event can start with. */
-    readonly repertoire: readonly PieceSummary[];
+    readonly repertoire?: readonly PieceSummary[];
+    /** The Events a new one can copy its Pieces from. */
+    readonly events?: readonly SidebarEntry[];
   } = $props();
 
   const uid = $props.id();
   const copy = $derived(eventDialogCopy(event === null ? 'new' : 'edit', event?.name ?? ''));
 
   let problem = $state<string | undefined>(undefined);
-  let search = $state('');
-  let ticked = $state<readonly PieceId[]>([]);
+  // Chosen first for a new Event, and fixed for one being edited.
+  let chosenKind = $state<EventKind | null>(null);
+  const kind = $derived(event?.kind ?? chosenKind);
 
   // Each time the dialog opens it starts afresh.
   $effect(() => {
     if (open) {
       problem = undefined;
-      search = '';
-      ticked = [];
+      chosenKind = null;
     }
   });
-
-  const shown = $derived(matchingPieces(repertoire, search));
 
   const done = async (outcome: EventFormOutcome) => {
     if (!outcome.ok) {
@@ -63,10 +72,40 @@
 
   const localValue = (moment: Date | undefined): string =>
     moment === undefined ? '' : choirTimeOf(moment, choirTimeZone);
+
+  const kinds: readonly { readonly kind: EventKind; readonly detail: string }[] = [
+    {
+      kind: 'rehearsal',
+      detail: 'With a practice list, and notes on its Pieces. Can repeat weekly.',
+    },
+    { kind: 'performance', detail: 'With a running order. Can be marked as major.' },
+  ];
 </script>
 
-<Modal {open} {onClose} title={copy.title} description={copy.description}>
-  {#if open}
+<Modal
+  {open}
+  {onClose}
+  title={copy.title}
+  description={kind === null
+    ? 'Is it a Rehearsal or a Performance? This cannot be changed later.'
+    : copy.description}
+>
+  {#if open && kind === null}
+    <div class="flex flex-col gap-2 pb-3">
+      {#each kinds as choice (choice.kind)}
+        <button
+          type="button"
+          class="{card} px-4 py-3 text-left transition hover:border-primary-400"
+          onclick={() => {
+            chosenKind = choice.kind;
+          }}
+        >
+          <b class="block">{eventKindNames[choice.kind]}</b>
+          <span class="text-sm text-zinc-500">{choice.detail}</span>
+        </button>
+      {/each}
+    </div>
+  {:else if open && kind !== null}
     <form
       id="{uid}-form"
       method="POST"
@@ -78,6 +117,8 @@
     >
       {#if event !== null}
         <input type="hidden" name="event" value={event.id} />
+      {:else}
+        <input type="hidden" name="kind" value={kind} />
       {/if}
       <div>
         <label for="{uid}-name" class={fieldLabel}>Name</label>
@@ -87,7 +128,7 @@
           required
           maxlength="120"
           class={input}
-          value={event?.name ?? ''}
+          value={event?.name ?? (kind === 'rehearsal' ? eventKindNames.rehearsal : '')}
         />
       </div>
       <div class="grid gap-4 sm:grid-cols-2">
@@ -125,50 +166,39 @@
           value={event?.venue ?? ''}
         />
       </div>
+      <div>
+        <label for="{uid}-notes" class={fieldLabel}>Notes (optional)</label>
+        <textarea
+          id="{uid}-notes"
+          name="notes"
+          rows="3"
+          maxlength={eventNotesMaxLength}
+          class="{input} h-auto py-2">{event?.notes ?? ''}</textarea
+        >
+        <p class={hint}>Shown in the Event Overview, such as what to wear or when to arrive.</p>
+      </div>
 
       {#if event === null}
-        <CheckRow
-          id="{uid}-major"
-          name="major"
-          value="on"
-          checked={false}
-          title="Major Performance"
-          detail="Highlighted wherever Events appear."
-        />
-
-        <fieldset class="flex flex-col gap-2">
-          <legend class={fieldLabel}>First Pieces (optional)</legend>
-          <input
-            aria-label="Find Pieces"
-            type="search"
-            placeholder="Find Pieces"
-            class={input}
-            bind:value={search}
+        {#if kind === 'performance'}
+          <CheckRow
+            id="{uid}-major"
+            name="major"
+            value="on"
+            checked={false}
+            title="Major Performance"
+            detail="Highlighted wherever Events appear."
           />
-          <!-- The order ticked is the running order; the checkboxes themselves are not sent. -->
-          {#each ticked as id (id)}
-            <input type="hidden" name="piece" value={id} />
-          {/each}
-          <div class="max-h-60 overflow-y-auto">
-            {#each shown as piece (piece.id)}
-              <CheckRow
-                id="{uid}-piece-{piece.id}"
-                name="ticked"
-                value={piece.id}
-                checked={ticked.includes(piece.id)}
-                onChange={(on: boolean) => {
-                  ticked = toggleTicked(ticked, piece.id, on);
-                }}
-                title={piece.title}
-                detail={ticked.includes(piece.id)
-                  ? `${piece.composer} · number ${(ticked.indexOf(piece.id) + 1).toString()}`
-                  : piece.composer}
-              />
-            {:else}
-              <p class="px-2 py-2 text-sm text-zinc-500">No Pieces match.</p>
-            {/each}
+        {:else}
+          <div>
+            <label for="{uid}-until" class={fieldLabel}>Repeat weekly until (optional)</label>
+            <input id="{uid}-until" name="until" type="date" class={input} />
+            <p class={hint}>
+              Adds a separate Rehearsal each week with the same details, up to {weeklyMaxCount}.
+            </p>
           </div>
-        </fieldset>
+        {/if}
+
+        <FirstPieces {kind} {repertoire} {events} {choirTimeZone} />
       {/if}
 
       {#if problem !== undefined}
@@ -178,6 +208,6 @@
   {/if}
   {#snippet footer()}
     <Btn variant="ghost" onclick={onClose}>Cancel</Btn>
-    <Btn type="submit" form="{uid}-form">{copy.submit}</Btn>
+    {#if kind !== null}<Btn type="submit" form="{uid}-form">{copy.submit}</Btn>{/if}
   {/snippet}
 </Modal>

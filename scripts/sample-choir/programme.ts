@@ -105,24 +105,37 @@ export const pieces = [
 
 type Title = (typeof pieces)[number]['title'];
 
-export type SampleEvent = {
+type SampleTimes = {
   readonly name: string;
   /** Days from the day this is run; before it when negative. */
   readonly inDays: number;
   readonly from: string;
   readonly to: string;
   readonly venue: string;
+  /** Empty for none. */
+  readonly notes: string;
+};
+
+export type SamplePerformance = SampleTimes & {
   readonly isMajor: boolean;
   readonly pieces: readonly Title[];
 };
 
-export const events: readonly SampleEvent[] = [
+export type SampleRehearsal = SampleTimes & {
+  /** How many weeks running it is held. */
+  readonly weeks: number;
+  /** Each with its note, which may be empty. */
+  readonly pieces: readonly { readonly title: Title; readonly note: string }[];
+};
+
+export const performances: readonly SamplePerformance[] = [
   {
     name: 'Evensong',
     inDays: -21,
     from: '18:00',
     to: '19:00',
     venue: 'St Mark’s Church',
+    notes: '',
     isMajor: false,
     pieces: ['Cherubic Hymn', 'The Silver Swan'],
   },
@@ -132,6 +145,7 @@ export const events: readonly SampleEvent[] = [
     from: '19:30',
     to: '21:00',
     venue: 'Town Hall',
+    notes: 'Concert dress, with the red folders.\nArrive by 18:30. Park behind the hall.',
     isMajor: true,
     pieces: [
       'Es ist ein Ros’ entsprungen',
@@ -147,6 +161,7 @@ export const events: readonly SampleEvent[] = [
     from: '14:00',
     to: '15:30',
     venue: '',
+    notes: '',
     isMajor: false,
     pieces: [],
   },
@@ -156,6 +171,7 @@ export const events: readonly SampleEvent[] = [
     from: '19:00',
     to: '21:30',
     venue: 'Memorial Theatre',
+    notes: '',
     isMajor: true,
     pieces: [
       'The Silver Swan',
@@ -163,6 +179,51 @@ export const events: readonly SampleEvent[] = [
       'Lobe den Herren',
       'To the Mother of God Let Us Earnestly Hasten',
       'Es ist ein Ros’ entsprungen',
+    ],
+  },
+];
+
+export const rehearsals: readonly SampleRehearsal[] = [
+  {
+    name: 'Sectional rehearsal',
+    inDays: -4,
+    from: '19:00',
+    to: '20:30',
+    venue: '',
+    notes: '',
+    weeks: 1,
+    pieces: [
+      { title: 'The Silver Swan', note: 'Altos and tenors only' },
+      { title: 'Cherubic Hymn', note: '' },
+    ],
+  },
+  {
+    name: 'Weekly rehearsal',
+    inDays: 3,
+    from: '19:00',
+    to: '21:00',
+    venue: 'Church hall',
+    notes: 'Tea and biscuits at half time.',
+    weeks: 8,
+    pieces: [
+      { title: 'Es ist ein Ros’ entsprungen', note: 'From memory, verses 1 and 2' },
+      { title: 'It Came Upon the Midnight Clear', note: '' },
+      { title: 'Lobe den Herren', note: 'Watch the breath before the last line' },
+    ],
+  },
+  {
+    name: 'Dress rehearsal',
+    inDays: 9,
+    from: '18:30',
+    to: '21:30',
+    venue: 'Town Hall',
+    notes: 'Wear your concert shoes: we practise walking on.',
+    weeks: 1,
+    pieces: [
+      { title: 'Es ist ein Ros’ entsprungen', note: 'Walk on during the introduction' },
+      { title: 'It Came Upon the Midnight Clear', note: '' },
+      { title: 'To the Mother of God Let Us Earnestly Hasten', note: '' },
+      { title: 'Lobe den Herren', note: 'Stay standing for the bow' },
     ],
   },
 ];

@@ -7,6 +7,7 @@ import {
   createEvent,
   deleteEvent,
   markEvent,
+  noteRehearsalPiece,
   removePieceFromEvent,
   reorderEvent,
   updateEvent,
@@ -27,5 +28,6 @@ export const actions: Actions = {
   [formActions.events.delete]: action(deleteEvent, eventMessage),
   [formActions.events.addPiece]: action(addPieceToEvents, eventMessage),
   [formActions.events.removePiece]: action(removePieceFromEvent, eventMessage),
+  [formActions.events.note]: action(noteRehearsalPiece, eventMessage),
   [formActions.events.reorder]: action(reorderEvent, eventMessage),
 };

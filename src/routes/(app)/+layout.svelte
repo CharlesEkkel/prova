@@ -12,6 +12,7 @@
   import SidebarNav from '../../lib/components/shell/SidebarNav.svelte';
   import EventFormDialog from '../../lib/components/events/EventFormDialog.svelte';
   import EventOverview from '../../lib/components/events/EventOverview.svelte';
+  import { findableEvents } from '../../lib/core/events';
   import type { LayoutData } from './$types';
 
   const { data, children }: { readonly data: LayoutData; readonly children: Snippet } = $props();
@@ -120,8 +121,9 @@
     searching = open;
     if (open) drawerOpen = false;
   }}
-  events={data.events}
+  events={findableEvents(data.events)}
   pieces={data.repertoire}
+  choirTimeZone={data.choirTimeZone}
 />
 
 <EventFormDialog
@@ -132,6 +134,7 @@
   event={null}
   choirTimeZone={data.choirTimeZone}
   repertoire={data.repertoire}
+  events={data.events}
 />
 
 <EventOverview

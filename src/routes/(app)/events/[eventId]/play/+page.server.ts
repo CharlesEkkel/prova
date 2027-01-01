@@ -31,7 +31,7 @@ export const load: PageServerLoad = async ({ locals: { visitor, services }, para
   const pieces = await valueOrNull(
     services,
     Effect.all(
-      event.pieces.map(({ id: pieceId, title, composer }) =>
+      event.pieces.map(({ id: pieceId, title, composer, note }) =>
         Effect.all([
           ask('practiceTracks', { piece: pieceId }),
           ask('scores', { piece: pieceId }),
@@ -40,6 +40,7 @@ export const load: PageServerLoad = async ({ locals: { visitor, services }, para
             id: pieceId,
             title,
             composer,
+            note,
             tracks,
             choirScore: choirScoreOf(scores) ?? null,
           })),
@@ -51,7 +52,7 @@ export const load: PageServerLoad = async ({ locals: { visitor, services }, para
   if (pieces === null) error(503, unavailable);
 
   return {
-    event: { id, name: event.name },
+    event: { id, name: event.name, kind: event.kind },
     pieces,
     voiceParts,
     voicePartId: visitor.voicePart.id,

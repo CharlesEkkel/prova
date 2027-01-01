@@ -1,5 +1,5 @@
 <script lang="ts">
-  // "Add to an Event…" from a Piece's menu: every Event, upcoming first, with those the
+  // "Add to an Event…" from a Piece's menu: every Event but past Rehearsals, upcoming first, with those the
   // Piece is already in ticked and disabled. The Piece goes to the end of each one ticked.
   import { enhance } from '$app/forms';
   import type { ChoirTimeZone } from '../../core/choir-time';

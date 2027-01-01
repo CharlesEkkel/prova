@@ -1,13 +1,13 @@
 <script lang="ts">
-  // The Event Overview: opened by `?overview=<id>` on any page, it lists the Event's
-  // Pieces in running order. A Singer with `update` can drag them into a new order or remove one, and
-  // edit the Event; one with `delete` can delete it. It holds the Play-through options, says
+  // The Event Overview: opened by `?overview=<id>` on any page, it shows the Event's notes and lists its
+  // Pieces in order, each with its note in a Rehearsal. A Singer with `update` can drag them into a new order,
+  // remove one or write its note, and edit the Event; one with `delete` can delete it. It holds the Play-through options, says
   // what the Singer would hear on each Piece with them, and starts a Play-through.
   import { enhance } from '$app/forms';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import { Dialog } from 'bits-ui';
-  import { ChevronRight, Trash, X } from '@lucide/svelte';
+  import { ChevronRight, NotebookPen, Trash, X } from '@lucide/svelte';
   import { onMount, tick } from 'svelte';
   import { flip } from 'svelte/animate';
   import { fromAction } from 'svelte/attachments';
@@ -22,6 +22,8 @@
   } from '../../core/paths';
   import {
     eventWhenAndWhere,
+    pieceListNames,
+    rowActionsInKind,
     type EventAction,
     type EventPiece,
     type EventWithPieces,
@@ -49,6 +51,7 @@
   import ManageMenu from '../ui/ManageMenu.svelte';
   import SwitchRow from '../ui/SwitchRow.svelte';
   import EventManageMenu from './EventManageMenu.svelte';
+  import NoteDialog from './NoteDialog.svelte';
 
   const {
     overview,
@@ -83,6 +86,8 @@
   let reorderForm = $state<HTMLFormElement | null>(null);
   let removeForm = $state<HTMLFormElement | null>(null);
   let removing = $state<EventPiece | null>(null);
+  let noting = $state<EventPiece | null>(null);
+  const offered = $derived(overview === null ? [] : rowActionsInKind(rowActions, overview.kind));
 
   // The switches start as this device left them, and every change is remembered at once. Play waits
   // for the remembered options, so it never starts with the defaults by mistake.
@@ -117,8 +122,20 @@
     reorderForm?.requestSubmit();
   };
 
-  const rowMenu = (piece: EventPiece) =>
-    rowActions.includes('remove')
+  const rowMenu = (piece: EventPiece) => [
+    ...(offered.includes('note')
+      ? [
+          {
+            key: 'note',
+            label: piece.note === '' ? 'Add a note…' : 'Edit note…',
+            icon: NotebookPen,
+            run: () => {
+              noting = piece;
+            },
+          },
+        ]
+      : []),
+    ...(offered.includes('remove')
       ? [
           {
             key: 'remove',
@@ -132,7 +149,8 @@
             },
           },
         ]
-      : [];
+      : []),
+  ];
 
   const showProblem = (outcome: EventFormOutcome) => {
     problem = outcome.ok ? undefined : outcome.problem;
@@ -182,6 +200,14 @@
         </div>
 
         <div class="flex-1 overflow-y-auto px-5 pb-5">
+          {#if overview.notes !== ''}
+            <p
+              class="mt-1 mb-3 text-sm wrap-anywhere whitespace-pre-line"
+              data-testid="event-notes"
+            >
+              {overview.notes}
+            </p>
+          {/if}
           <div class="mt-2 border-b border-zinc-100 pb-2 dark:border-zinc-800">
             <SwitchRow
               id="playthrough-skip-empty"
@@ -201,7 +227,7 @@
             />
           </div>
           <h3 class="mt-3 mb-1 text-xs font-semibold tracking-wider text-zinc-500 uppercase">
-            Pieces
+            {pieceListNames[overview.kind]}
           </h3>
           {#if problem !== undefined}
             <div class="my-2"><AlertMessage>{problem}</AlertMessage></div>
@@ -282,6 +308,9 @@
                       <span class="min-w-0 flex-1">
                         <span class="block truncate font-medium">{piece.title}</span>
                         <span class="block truncate text-sm text-zinc-500">{piece.composer}</span>
+                        {#if piece.note !== ''}
+                          <span class="block text-sm wrap-anywhere">{piece.note}</span>
+                        {/if}
                       </span>
                       {#if entry !== undefined}
                         <HeardLabel text={overviewRowText(entry)} playable={entry.heard.playable} />
@@ -308,6 +337,13 @@
           {/if}
         </div>
       </Dialog.Content>
+      <NoteDialog
+        event={overview.id}
+        piece={noting}
+        onClose={() => {
+          noting = null;
+        }}
+      />
     {/if}
   </Dialog.Portal>
 </Dialog.Root>

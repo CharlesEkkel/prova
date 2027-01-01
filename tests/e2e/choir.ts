@@ -163,11 +163,12 @@ export const addEvent = async (
   isMajor = false,
 ): Promise<string> =>
   valueOf(
-    (await owner()).call('addEvent', {
+    (await owner()).call('addPerformance', {
       name,
       startsAt: new Date(startsAt),
       endsAt: new Date(endsAt),
       venue,
+      notes: '',
       isMajor,
       pieces,
     }),

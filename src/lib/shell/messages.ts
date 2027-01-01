@@ -2,7 +2,7 @@
 // message; until then it stays what the backend raised. The wording itself is in the core.
 import type { Refusal } from '../../backend/refusals';
 import { adminProblemMessages, type AdminProblem } from '../core/admin-problems';
-import { eventMessages, type EventProblem } from '../core/events';
+import { clashMessage, eventMessages, type EventProblem } from '../core/events';
 import { pieceMessages, type PieceProblem } from '../core/pieces';
 import { scoreMessages, type ScoreProblem } from '../core/score-problems';
 import { trackMessages, type TrackProblem } from '../core/track-problems';
@@ -70,10 +70,22 @@ export const pieceMessage: MessageFor = (refusal) =>
 const eventProblemOf = (refusal: Refusal): EventProblem => {
   if (refusal._tag === 'Taken') return refusal.by === 'already-in' ? 'already-in' : 'duplicate';
   if (refusal._tag === 'NotFound') return 'gone';
-  return refusal._tag === 'Invalid' && refusal.rule === 'stale-list' ? 'list-changed' : 'invalid';
+  if (refusal._tag !== 'Invalid') return 'invalid';
+  switch (refusal.rule) {
+    case 'stale-list':
+      return 'list-changed';
+    case 'not-a-performance':
+    case 'note':
+    case 'repeat':
+      return refusal.rule;
+    default:
+      return 'invalid';
+  }
 };
 export const eventMessage: MessageFor = (refusal) =>
-  eventMessages[commonProblem(refusal) ?? eventProblemOf(refusal)];
+  refusal._tag === 'Taken' && refusal.on !== undefined
+    ? clashMessage(refusal.on)
+    : eventMessages[commonProblem(refusal) ?? eventProblemOf(refusal)];
 
 const trackProblemOf = (refusal: Refusal): TrackProblem => {
   // A Voice Part can go while the dialog is open; the track itself was never there to be gone.

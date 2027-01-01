@@ -1,6 +1,6 @@
 <script lang="ts">
   // An Event's management actions, by right-click or the ⋯ button, wherever it appears: Edit
-  // (name, times, venue) and marking it major for a Singer with `update`, and Delete for one with `delete`. It owns their
+  // (name, times, venue, notes) and marking a Performance major for a Singer with `update`, and Delete for one with `delete`. It owns their
   // dialogs, so the Overview and Home offer the same actions the same way.
   import { enhance } from '$app/forms';
   import { AlertDialog } from 'bits-ui';
@@ -8,7 +8,12 @@
   import { tick, type Snippet } from 'svelte';
   import type { ChoirTimeZone } from '../../core/choir-time';
   import { formActions, eventActionPath } from '../../core/paths';
-  import { eventDialogCopy, type EventAction, type EventDetails } from '../../core/events';
+  import {
+    actionsOnKind,
+    eventDialogCopy,
+    type EventAction,
+    type EventDetails,
+  } from '../../core/events';
   import { submitEventForm, type EventFormOutcome } from '../../shell/enhance';
   import AlertMessage from '../AlertMessage.svelte';
   import Btn from '../ui/Btn.svelte';
@@ -44,8 +49,9 @@
   // What the chosen action asked for, so a second click before the page refreshes cannot undo it.
   let major = $state<'yes' | 'no'>('yes');
 
+  const offered = $derived(actionsOnKind(actions, event.kind));
   const menu = $derived([
-    ...(actions.includes('edit')
+    ...(offered.includes('edit')
       ? [
           {
             key: 'edit',
@@ -57,7 +63,7 @@
           },
         ]
       : []),
-    ...(actions.includes('major')
+    ...(offered.includes('major')
       ? [
           {
             key: 'major',
@@ -71,7 +77,7 @@
           },
         ]
       : []),
-    ...(actions.includes('delete')
+    ...(offered.includes('delete')
       ? [
           {
             key: 'delete',
@@ -146,7 +152,6 @@
   }}
   {event}
   {choirTimeZone}
-  repertoire={[]}
 />
 
 <Modal

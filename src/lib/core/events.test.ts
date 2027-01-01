@@ -15,7 +15,12 @@ import {
   upcomingWith,
   startsIn,
   pieceRowActionsFor,
+  actionsOnKind,
+  findableEvents,
+  listedEvents,
+  rowActionsInKind,
   sidebarEvents,
+  weeklyTimes,
   type EventId,
   type SidebarEvent,
 } from './events';
@@ -40,6 +45,7 @@ const idFor = (name: string): EventId => {
 
 const event = (name: string, startsAt: string, endsAt: string, isMajor = false): SidebarEvent => ({
   id: idFor(name),
+  kind: 'performance',
   name,
   startsAt: at(startsAt),
   endsAt: at(endsAt),
@@ -47,9 +53,65 @@ const event = (name: string, startsAt: string, endsAt: string, isMajor = false):
   venue: '',
 });
 
-describe('sidebarEvents', () => {
+const rehearsal = (name: string, day: string): SidebarEvent => ({
+  ...event(name, `${day}T19:00Z`, `${day}T21:00Z`),
+  kind: 'rehearsal',
+});
+const mixed = [
+  rehearsal('second rehearsal', '2026-10-20'),
+  event('concert', '2026-12-01T19:00Z', '2026-12-01T21:00Z'),
+  rehearsal('past rehearsal', '2026-10-06'),
+  event('past concert', '2026-09-01T19:00Z', '2026-09-01T21:00Z'),
+  rehearsal('next rehearsal', '2026-10-13'),
+  event('gala', '2026-10-15T19:00Z', '2026-10-15T21:00Z'),
+];
+const namesOf = (events: readonly { readonly name: string }[]) => events.map(({ name }) => name);
+
+describe('which Events a list shows', () => {
+  it('puts every upcoming Performance but only the next Rehearsal in the sidebar', () => {
+    expect(namesOf(sidebarEvents(listedEvents(mixed, now)))).toEqual([
+      'next rehearsal',
+      'gala',
+      'concert',
+    ]);
+  });
+
+  it('offers every Performance but only upcoming Rehearsals to search and "Add to an Event…"', () => {
+    const found = ['next rehearsal', 'gala', 'second rehearsal', 'concert', 'past concert'];
+    expect(namesOf(findableEvents(listedEvents(mixed, now)))).toEqual(found);
+    expect(namesOf(addToEventChoices(listedEvents(mixed, now), []))).toEqual(found);
+  });
+
+  it('names the next Rehearsal a Piece is in, which need not be the next of all', () => {
+    const piece = pieceIdOf(idFor('piece'));
+    if (piece === null) throw new Error('the test id is not an id');
+    const entries = mixed
+      .filter(({ name }) => name !== 'next rehearsal')
+      .map(({ id }) => ({ pieceId: piece, eventId: id }));
+
+    expect(namesOf(upcomingWith(piece, entries, listedEvents(mixed, now)))).toEqual([
+      'gala',
+      'second rehearsal',
+      'concert',
+    ]);
+  });
+
+  it('shows both kinds on Home, the next of either largest', () => {
+    const { past, next, later } = homeTimeline(mixed, now);
+    expect(next?.name).toBe('next rehearsal');
+    expect(namesOf(later)).toEqual(['gala', 'second rehearsal', 'concert']);
+    expect(namesOf(past)).toEqual(['past rehearsal', 'past concert']);
+  });
+
+  it('never offers to mark a Rehearsal as major', () => {
+    expect(actionsOnKind(['edit', 'major', 'delete'], 'rehearsal')).toEqual(['edit', 'delete']);
+    expect(actionsOnKind(['edit', 'major'], 'performance')).toEqual(['edit', 'major']);
+  });
+});
+
+describe('listedEvents', () => {
   it('lists upcoming Events first, soonest first, then past ones, most recent first', () => {
-    const list = sidebarEvents(
+    const list = listedEvents(
       [
         event('old', '2026-01-01T19:00Z', '2026-01-01T21:00Z'),
         event('later', '2026-12-01T19:00Z', '2026-12-01T21:00Z'),
@@ -63,7 +125,7 @@ describe('sidebarEvents', () => {
   });
 
   it('marks only Events that have ended as archived', () => {
-    const list = sidebarEvents(
+    const list = listedEvents(
       [
         event('under way', '2026-10-10T11:00Z', '2026-10-10T13:00Z'),
         event('over', '2026-10-10T09:00Z', '2026-10-10T11:59Z'),
@@ -83,7 +145,7 @@ describe('sidebarEvents', () => {
       event('a', '2026-10-15T19:00Z', '2026-10-15T21:00Z'),
     ];
 
-    const list = sidebarEvents(input, now);
+    const list = listedEvents(input, now);
 
     expect(list.map(({ name, isMajor }) => [name, isMajor])).toEqual([
       ['a', false],
@@ -177,7 +239,9 @@ describe('who sees which Event actions', () => {
     expect(mayChangeRunningOrder(['read', 'append'])).toBe(false);
     expect(mayChangeRunningOrder(['read', 'update'])).toBe(true);
     expect(pieceRowActionsFor(['read', 'append', 'delete'])).toEqual([]);
-    expect(pieceRowActionsFor(['read', 'update'])).toEqual(['remove']);
+    expect(pieceRowActionsFor(['read', 'update'])).toEqual(['note', 'remove']);
+    expect(rowActionsInKind(['note', 'remove'], 'performance')).toEqual(['remove']);
+    expect(rowActionsInKind(['note', 'remove'], 'rehearsal')).toEqual(['note', 'remove']);
   });
 });
 
@@ -241,7 +305,7 @@ describe('upcomingWith', () => {
       { pieceId: other, eventId: without.id },
     ];
 
-    const shown = upcomingWith(piece, entries, sidebarEvents([later, without, old, soon], now));
+    const shown = upcomingWith(piece, entries, listedEvents([later, without, old, soon], now));
 
     expect(shown.map(({ name }) => name)).toEqual(['soon', 'later']);
   });
@@ -299,7 +363,7 @@ describe('addToEventChoices', () => {
     const soon = event('soon', '2026-10-20T19:00Z', '2026-10-20T21:00Z');
     const later = event('later', '2026-12-01T19:00Z', '2026-12-01T21:00Z');
 
-    const choices = addToEventChoices([past, later, soon], [later.id], now);
+    const choices = addToEventChoices(listedEvents([past, later, soon], now), [later.id]);
 
     expect(choices.map(({ name, archived, alreadyIn }) => [name, archived, alreadyIn])).toEqual([
       ['soon', false, false],
@@ -316,5 +380,28 @@ describe('choosing first Pieces', () => {
     expect(ticked).toEqual(['b', 'a', 'c']);
     expect(toggleTicked(ticked, 'a', false)).toEqual(['b', 'c']);
     expect(toggleTicked(ticked, 'b', true)).toEqual(['b', 'a', 'c']);
+  });
+});
+
+describe('weeklyTimes', () => {
+  const first = { startsAt: at('2027-03-16T19:00:00Z'), endsAt: at('2027-03-16T21:00:00Z') };
+
+  it('repeats up to and including the day, keeping the clock time when the clocks change', () => {
+    // London's clocks go forward on 28 March 2027.
+    expect(weeklyTimes(first, '2027-03-30', london)).toEqual([
+      first,
+      { startsAt: at('2027-03-23T19:00:00Z'), endsAt: at('2027-03-23T21:00:00Z') },
+      { startsAt: at('2027-03-30T18:00:00Z'), endsAt: at('2027-03-30T20:00:00Z') },
+    ]);
+    expect(weeklyTimes(first, '2027-03-29', london)).toHaveLength(2);
+    expect(weeklyTimes(first, '2027-03-16', london)).toEqual([first]);
+  });
+
+  it('makes 52 at most, and nothing for a day before the first or one that is not a day', () => {
+    expect(weeklyTimes(first, '2028-03-13', london)).toHaveLength(52);
+    expect(weeklyTimes(first, '2028-03-14', london)).toBeNull();
+    expect(weeklyTimes(first, '2027-03-15', london)).toBeNull();
+    expect(weeklyTimes(first, '2027-02-30', london)).toBeNull();
+    expect(weeklyTimes(first, 'soon', london)).toBeNull();
   });
 });

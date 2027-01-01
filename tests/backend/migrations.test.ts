@@ -49,11 +49,12 @@ it('makes every Performance an Event of that kind, with its Pieces in order', as
       is_major: 1,
       created_at: 0,
       kind: 'performance',
+      notes: '',
     },
   ]);
   expect(found.pieces).toEqual([
-    { event_id: 'p', piece_id: 'b', position: 1 },
-    { event_id: 'p', piece_id: 'a', position: 2 },
+    { event_id: 'p', piece_id: 'b', position: 1, note: '' },
+    { event_id: 'p', piece_id: 'a', position: 2, note: '' },
   ]);
   expect(found.left).toEqual([]);
 });

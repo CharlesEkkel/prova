@@ -29,7 +29,7 @@ A PDF of the written music for a Piece, uploaded alongside its Practice Tracks, 
 _Avoid_: Sheet music, chart
 
 **Event**:
-Anything the choir meets for at a set time, holding an ordered list of Pieces. It is either a Performance or a Rehearsal, chosen when it is created and fixed after that. Has a name, a start and an end (each a date and time, the end after the start) and an optional venue. A Piece may belong to several Events, appears at most once in each, and may have no Practice Tracks yet. An Event is upcoming until it has ended and past after that; past ones are archived, the default view lists upcoming ones, and a past Event can still be edited. Names need not be unique, but two Events may not share a name and a start together, ignoring case and extra spaces. Created by a Singer with `append` (who may add its first Pieces, copying them from another Event if they like); changed afterwards by one with `update`.
+Anything the choir meets for at a set time, holding an ordered list of Pieces. It is either a Performance or a Rehearsal, chosen when it is created and fixed after that. Has a name, a start and an end (each a date and time, the end after the start), an optional venue and optional notes for the whole Event (up to 2,000 characters, such as what to wear or when to arrive), shown in its Event Overview. A Piece may belong to several Events, appears at most once in each, and may have no Practice Tracks yet. An Event is upcoming until it has ended and past after that; past ones are archived, the default view lists upcoming ones, and a past Event can still be edited. Names need not be unique, but two Events may not share a name and a start together, ignoring case and extra spaces. Created by a Singer with `append` (who may add its first Pieces, copying them from another Event if they like); changed afterwards by one with `update`.
 _Avoid_: Date, session, engagement, call, milestone
 
 **Performance**:
@@ -49,11 +49,11 @@ A Performance the choir singles out. Any number can be major. Each is highlighte
 _Avoid_: Featured, pinned, headline
 
 **Event Overview**:
-The view opened by tapping any Event. It lists the Event's Pieces, holds the Play-through options, and is the only place a Play-through is started. Tapping a Piece in it opens that Piece on its own, exactly as if opened from the repertoire.
+The view opened by tapping any Event. It shows the Event's notes, lists its Pieces, holds the Play-through options, and is the only place a Play-through is started. Tapping a Piece in it opens that Piece on its own, exactly as if opened from the repertoire.
 _Avoid_: Details page, preview
 
 **Home**:
-The first screen after signing in: a timeline of Events showing what is coming and when, upcoming by default with past ones collapsed above a Today marker. The next Event of either kind (the earliest start among those not yet ended, so one in progress counts) is shown largest, Rehearsals look plainer than Performances, and each Event lists its Pieces with what the Singer would hear on each. Tapping any Event on it opens its Event Overview; nothing on Home starts playback.
+The first screen after signing in: a timeline of Events showing what is coming and when, upcoming by default with past ones collapsed above a Today marker. The next Event of either kind (the earliest start among those not yet ended, so one in progress counts) is shown largest, Rehearsals look plainer than Performances, and each Event lists its Pieces with what the Singer would hear on each (only their titles on a Rehearsal that is not the next Event). Tapping any Event on it opens its Event Overview; nothing on Home starts playback.
 _Avoid_: Dashboard, landing page
 
 **Repertoire**:

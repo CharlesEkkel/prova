@@ -122,6 +122,15 @@ export const instantOfChoirTime = (local: LocalDateTime, zone: ChoirTimeZone): D
   return new Date(wall - Math.min(first, second));
 };
 
+/** The same clock time this many weeks later. */
+export const weeksAfter = (local: LocalDateTime, weeks: number): LocalDateTime => {
+  const fields = fieldsOfLocal(local);
+  if (fields === null) return unreachable('a LocalDateTime always has its fields');
+  const later = new Date(asUtc({ ...fields, day: fields.day + weeks * 7 }));
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- an ISO date cut to the minute is well formed
+  return later.toISOString().slice(0, 'YYYY-MM-DDTHH:MM'.length) as LocalDateTime;
+};
+
 /** A moment as the date and time it is in the Choir Time Zone, as a date-and-time field holds it. */
 export const choirTimeOf = (moment: Date, zone: ChoirTimeZone): LocalDateTime => {
   const { year, month, day, hour, minute } = partsIn(moment, zone);
