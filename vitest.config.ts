@@ -1,3 +1,4 @@
+import { cloudflareTest } from '@cloudflare/vitest-plugin';
 import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
 
@@ -13,6 +14,27 @@ export default defineConfig({
           name: 'resolver',
           include: ['src/lib/core/**/*.test.ts'],
           environment: 'node',
+        },
+      },
+      {
+        // The new backend (#71) on its Node host: a database in memory for each test, no Docker.
+        test: {
+          name: 'backend',
+          include: ['tests/backend/**/*.test.ts'],
+          environment: 'node',
+        },
+      },
+      {
+        // The same backend on its Cloudflare host, inside Cloudflare's own runtime.
+        plugins: [
+          cloudflareTest({
+            wrangler: { configPath: './src/backend/hosts/cloudflare/wrangler.jsonc' },
+            miniflare: { bindings: { OWNER_EMAILS: 'owner@example.test' } },
+          }),
+        ],
+        test: {
+          name: 'workerd',
+          include: ['tests/workerd/**/*.test.ts'],
         },
       },
       {

@@ -7,6 +7,8 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 const shellFiles = ['src/lib/shell/**', 'src/routes/**', 'src/hooks*.ts'];
+// The backend works on a database, so like the shell it is not held to the immutability rules.
+const backendFiles = ['src/backend/**'];
 const testFiles = ['**/*.test.ts', 'tests/**'];
 
 export default defineConfig(
@@ -109,8 +111,61 @@ export default defineConfig(
     },
   },
   {
+    // The backend's rules know no host: only hosts/ may touch Cloudflare or Node. See ADR 0005.
+    files: backendFiles,
+    ignores: ['src/backend/hosts/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                'cloudflare:*',
+                '@cloudflare/*',
+                'node:*',
+                '@effect/sql-sqlite-*',
+                '**/hosts/**',
+              ],
+              message: 'Only src/backend/hosts may use what a host provides.',
+            },
+            {
+              group: ['**/shell/**', '**/routes/**', '$app/*', '@sveltejs/*', '@supabase/*'],
+              message: 'The backend does not depend on the app.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // The app and its core reach the backend only through its client, and use nothing of Cloudflare's.
+    files: ['src/lib/**', 'src/routes/**', 'src/hooks*.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'ImportDeclaration[source.value=/backend\\u002F(hosts|methods|migrations|database|dispatch)/]',
+          message: 'Call the backend through src/backend/client.ts.',
+        },
+        {
+          selector: 'ImportDeclaration[source.value=/^(cloudflare:|@cloudflare\\u002F)/]',
+          message: 'Only host modules may use Cloudflare.',
+        },
+      ],
+    },
+  },
+  {
     // Immutability is relaxed in the shell, in components ($state) and in tests.
-    files: [...shellFiles, ...testFiles, '**/*.svelte', '**/*.svelte.ts', '*.config.*'],
+    files: [
+      ...shellFiles,
+      ...backendFiles,
+      ...testFiles,
+      '**/*.svelte',
+      '**/*.svelte.ts',
+      '*.config.*',
+    ],
     rules: {
       'functional/immutable-data': 'off',
       'functional/no-let': 'off',

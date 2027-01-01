@@ -1,0 +1,5 @@
+{
+  // Runs inside Cloudflare's runtime, so it has that runtime's types.
+  "extends": "../../src/backend/hosts/cloudflare/tsconfig.json",
+  "include": ["."]
+}

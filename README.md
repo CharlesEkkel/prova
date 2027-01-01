@@ -69,11 +69,12 @@ The Colour Theme (Forest, Violet, Ocean, Sunset or Graphite) is one site-wide se
 
 ## Tests
 
-There are three seams, each with a trivial passing test to start from.
+There are four seams.
 
 | Seam                  | Command              | Needs                                                                      |
 | --------------------- | -------------------- | -------------------------------------------------------------------------- |
 | Play-through resolver | `pnpm test:resolver` | nothing (pure functions, including the sign-in gate)                       |
+| New backend           | `pnpm test:backend`  | nothing (SQLite in memory, and Cloudflare's local runtime)                 |
 | Backend contract      | `pnpm test:contract` | the local Supabase stack, see below                                        |
 | Browser (Playwright)  | `pnpm test:e2e`      | the local Supabase stack, and `pnpm exec playwright install chromium` once |
 
@@ -86,6 +87,8 @@ PUBLIC_SUPABASE_URL=$API_URL PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY SUPABASE_SERVICE
 
 The contract tests include a guard that lists every table the API exposes and proves a Pending Singer (no `read`) reads nothing from any of them, apart from an explicit allowlist in `tests/contract/access.test.ts`. A new table with data in it fails that guard until it is either locked down or allowlisted with a reason.
 
+The new backend's tests (`tests/backend`) give every test a choir of its own in memory. `access.test.ts` there proves each method refuses a caller without its Permission; a method that needs none fails it until it is in that file's allowlist. `tests/workerd` runs the Cloudflare host itself.
+
 Playwright builds the app, serves it with `vite preview`, and runs every test at a phone (390×844) and a desktop (1920×1080) viewport.
 
 ## Checks
@@ -96,7 +99,18 @@ Playwright builds the app, serves it with `vite preview`, and runs every test at
 
 The app is built with `adapter-cloudflare` for Cloudflare Workers. `cloudflare.config.ts` names the Worker, and `pnpm build` writes it to `.cloudflare/output`. `pnpm preview` runs that build in Cloudflare's local runtime, which is what the Playwright tests use.
 
-Prova is moving from Supabase to its own backend on Cloudflare, written so that other hosts can be added later: see `docs/adr/0005-sqlite-backend-on-cloudflare-behind-portable-hosts.md`.
+Prova is moving from Supabase to its own backend on Cloudflare, written so that other hosts can be added later: see `docs/adr/0005-sqlite-backend-on-cloudflare-behind-portable-hosts.md`. That backend is in `src/backend`; the app does not use it yet.
+
+Its Cloudflare Worker is configured in `src/backend/hosts/cloudflare/wrangler.jsonc`:
+
+| Setting                         | What it does                                                                                                                              |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `OWNER_EMAILS`                  | The Owners' Google emails, separated by commas or spaces: the whole list. A secret. Without it the list stays as it was; empty clears it. |
+| `LOCATION_HINT`                 | Where the database is created, `oc` (Oceania) by default. It counts only the first time, so set it before the first deployment.           |
+| `PUBLIC_UPLOAD_LIMIT_MIB`       | The largest Practice Track, 10 by default.                                                                                                |
+| `PUBLIC_SCORE_UPLOAD_LIMIT_MIB` | The largest Score, 20 by default.                                                                                                         |
+
+To run it beside the app, start `pnpm exec wrangler dev -c src/backend/hosts/cloudflare/wrangler.jsonc`. Every process must have the same `CLOUDFLARE_DEV_REGISTRY_PATH`, or they do not find each other.
 
 SvelteKit 3 configures the adapter in the `sveltekit()` Vite plugin (there is no `svelte.config.js`) and has no `$lib` alias, so import shared code with relative paths.
 

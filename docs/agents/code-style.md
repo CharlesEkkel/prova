@@ -21,6 +21,7 @@ Prova is written in a functional style, in strict TypeScript. The lint config en
 
 - **Core:** pure functions over plain readonly data. Examples are the play-through resolver, permission checks and file validation. Core modules never import shell modules; a lint rule enforces this. Core tests need no mocks.
 - **Shell:** the only code that touches the outside world, such as the storage module, Supabase calls and audio playback. Shell code is written with Effect, so effects and errors are explicit in the types and services can be swapped in tests.
+- **Backend:** `src/backend`, on SQLite and written with Effect (ADR 0005). It uses the core for its rules and knows nothing of the app or of its host: only `src/backend/hosts` may import from Cloudflare or Node, and lint enforces it. Every method is declared with `method`, which makes it state who may call it. Its errors are `Schema.TaggedError` classes, which are `Data.TaggedError`s that can also be sent to another Worker and read back.
 - **Core logic stays plain.** Do not wrap pure functions in Effect.
 
 ## Paths and links
@@ -46,7 +47,7 @@ Prova is written in a functional style, in strict TypeScript. The lint config en
 ## Lint and formatting
 
 - Lint rules are errors, not warnings.
-- Immutability rules are relaxed inside the shell and, more broadly, in test files.
+- Immutability rules are relaxed inside the shell and the backend and, more broadly, in test files.
 - Every lint-disable comment needs a written reason. CI fails on a bare one.
 - Prettier formats everything. CI checks formatting and does not rewrite files.
 
@@ -54,6 +55,6 @@ Prova is written in a functional style, in strict TypeScript. The lint config en
 
 - Package manager is `pnpm`, with the Node version pinned.
 - A pre-commit hook runs lint and format on staged files.
-- On every pull request and on every push to `main`, CI runs: lint, Prettier check, type check (`svelte-check` and `tsc`), and all three test seams (backend contract, play-through resolver, Playwright).
+- On every pull request and on every push to `main`, CI runs: lint, Prettier check, type check (`svelte-check` and `tsc`), and every test seam (new backend, backend contract, play-through resolver, Playwright).
 - `main` is protected: those checks must pass before merge. There is no deployment yet; when it arrives (#27) it starts only after they pass on `main`.
 - Dependabot keeps dependencies up to date. Minor and patch updates are grouped and merge themselves once the checks pass; majors wait for review. There is no coverage threshold.

@@ -8,7 +8,7 @@ One provider then covers hosting, data and files, a project never pauses for ina
 
 - **The backend knows no host.** Its rules and SQL use Effect's `SqlClient` and a files service. Only host modules may import anything from Cloudflare, and lint enforces that.
 - **The hosts are thin.** On Cloudflare: a Durable Object and R2. For local development and tests: Node's built-in SQLite and a folder. Node is not yet a supported way to deploy, but keeping it working keeps the boundary honest.
-- **The Durable Object has its own Worker** in this repo, which the app calls through a binding. SvelteKit's adapter does not support exporting Durable Object classes from the app's Worker in local development.
+- **The Durable Object has its own Worker** in this repo, which the app calls through a binding. The app reaches neither the Durable Object nor the bucket, only that Worker, and talks to it with `fetch` rather than Cloudflare's calls between Workers: those do not work from `vite dev`, and `fetch` suits any host. SvelteKit's adapter does not support exporting Durable Object classes from the app's Worker in local development.
 - **Permissions are enforced in the backend.** Every method takes the session, works out the Singer itself and checks the Permission before doing anything. SQLite has no row-level security, so nothing else may open the database.
 - **Sign-in is Google only,** through a small OAuth library, with sessions in our own table: 30 days, renewed with use, revocable at once.
 
