@@ -12,7 +12,7 @@ if (process.env['TEST_WORKER_INDEX'] === undefined) {
 
 const env = {
   CLOUDFLARE_DEV_REGISTRY_PATH: `${folder}/registry`,
-  // Never used: the tests stop at Google's door.
+  // Never used: the tests stop at Google's door. A .dev.vars file wins over these.
   GOOGLE_CLIENT_ID: 'e2e-client',
   GOOGLE_CLIENT_SECRET: 'e2e-secret',
 };
