@@ -10,17 +10,17 @@
   import MajorBanner from '../../lib/components/shell/MajorBanner.svelte';
   import SearchPalette from '../../lib/components/shell/SearchPalette.svelte';
   import SidebarNav from '../../lib/components/shell/SidebarNav.svelte';
-  import PerformanceFormDialog from '../../lib/components/performances/PerformanceFormDialog.svelte';
-  import PerformanceOverview from '../../lib/components/performances/PerformanceOverview.svelte';
+  import EventFormDialog from '../../lib/components/events/EventFormDialog.svelte';
+  import EventOverview from '../../lib/components/events/EventOverview.svelte';
   import type { LayoutData } from './$types';
 
   const { data, children }: { readonly data: LayoutData; readonly children: Snippet } = $props();
 
   let drawerOpen = $state(false);
-  let creatingPerformance = $state(false);
-  const newPerformance = () => {
+  let creatingEvent = $state(false);
+  const newEvent = () => {
     drawerOpen = false;
-    creatingPerformance = true;
+    creatingEvent = true;
   };
   let searching = $state(false);
   const openSearch = () => {
@@ -65,7 +65,7 @@
     bind:this={sidebar}
     class="hidden w-64 shrink-0 border-r bg-zinc-100/60 lg:block dark:bg-zinc-900/40"
   >
-    <SidebarNav shell={data} onNewPerformance={newPerformance} onSearch={openSearch} />
+    <SidebarNav shell={data} onNewEvent={newEvent} onSearch={openSearch} />
   </aside>
 
   <div class="flex min-w-0 flex-1 flex-col">
@@ -109,7 +109,7 @@
           <Btn variant="ghost" size="icon" {...props}><X size={20} /></Btn>
         {/snippet}
       </Dialog.Close>
-      <SidebarNav shell={data} onNewPerformance={newPerformance} onSearch={openSearch} />
+      <SidebarNav shell={data} onNewEvent={newEvent} onSearch={openSearch} />
     </Dialog.Content>
   </Dialog.Portal>
 </Dialog.Root>
@@ -120,24 +120,24 @@
     searching = open;
     if (open) drawerOpen = false;
   }}
-  performances={data.performances}
+  events={data.events}
   pieces={data.repertoire}
 />
 
-<PerformanceFormDialog
-  open={creatingPerformance}
+<EventFormDialog
+  open={creatingEvent}
   onClose={() => {
-    creatingPerformance = false;
+    creatingEvent = false;
   }}
-  performance={null}
+  event={null}
   choirTimeZone={data.choirTimeZone}
   repertoire={data.repertoire}
 />
 
-<PerformanceOverview
+<EventOverview
   overview={data.overview}
   choirTimeZone={data.choirTimeZone}
-  actions={data.performanceActions}
+  actions={data.eventActions}
   rowActions={data.pieceRowActions}
   mayChangeOrder={data.mayChangeRunningOrder}
   voicePartId={data.voicePartId}

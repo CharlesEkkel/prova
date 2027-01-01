@@ -21,11 +21,11 @@
 
   const {
     shell,
-    onNewPerformance,
+    onNewEvent,
     onSearch,
   }: {
     readonly shell: ShellData;
-    readonly onNewPerformance: () => void;
+    readonly onNewEvent: () => void;
     readonly onSearch: () => void;
   } = $props();
 
@@ -83,7 +83,7 @@
       <Collapsible.Trigger
         class="group flex min-h-11 w-full items-center justify-between px-3 text-xs font-semibold tracking-wider uppercase opacity-70"
       >
-        Performances
+        Events
         <ChevronDown
           size={16}
           class="transition group-data-[state=closed]:-rotate-90"
@@ -91,20 +91,20 @@
         />
       </Collapsible.Trigger>
       <Collapsible.Content class="flex flex-col gap-0.5">
-        {#if shell.mayCreatePerformance}
-          <button type="button" class="{link(false)} w-full" onclick={onNewPerformance}>
-            <Plus size={16} aria-hidden="true" /> New Performance
+        {#if shell.mayCreateEvent}
+          <button type="button" class="{link(false)} w-full" onclick={onNewEvent}>
+            <Plus size={16} aria-hidden="true" /> New Event
           </button>
         {/if}
-        {#if shell.performances.length === 0}
-          <p class="px-3 text-sm opacity-70">No Performances yet.</p>
+        {#if shell.events.length === 0}
+          <p class="px-3 text-sm opacity-70">No Events yet.</p>
         {/if}
         <ul class="flex flex-col gap-0.5">
-          {#each shell.performances as performance (performance.id)}
-            <li class={performance.archived ? 'opacity-60' : ''}>
-              <!-- Opens the Performance Overview on the current page, which reads this query parameter. -->
-              <a href={overviewLink(performance.id)} class={link(false)}>
-                {#if performance.isMajor}
+          {#each shell.events as event (event.id)}
+            <li class={event.archived ? 'opacity-60' : ''}>
+              <!-- Opens the Event Overview on the current page, which reads this query parameter. -->
+              <a href={overviewLink(event.id)} class={link(false)}>
+                {#if event.isMajor}
                   <Star
                     size={16}
                     class="fill-amber-400 text-amber-500"
@@ -114,8 +114,8 @@
                 {:else}
                   <Calendar size={16} aria-hidden="true" />
                 {/if}
-                <span class="flex-1 truncate">{performance.name}</span>
-                {#if performance.archived}<span class="text-xs">archived</span>{/if}
+                <span class="flex-1 truncate">{event.name}</span>
+                {#if event.archived}<span class="text-xs">archived</span>{/if}
               </a>
             </li>
           {/each}

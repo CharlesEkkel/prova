@@ -1,4 +1,4 @@
-// `pnpm sample`: adds sample Pieces, Practice Tracks, Scores and Performances to the local choir that
+// `pnpm sample`: adds sample Pieces, Practice Tracks, Scores and Events to the local choir that
 // `pnpm dev` is running. It can only reach this computer.
 import { runnerImport } from 'vite';
 import { backendPort, librarianEmail } from './local-choir.mjs';

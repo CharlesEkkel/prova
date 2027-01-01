@@ -21,7 +21,7 @@ export const titleMaxLength = 120;
 export const composerMaxLength = 120;
 export const notesMaxLength = 2000;
 
-/** A Piece in brief, as a Performance's running order and the first-Pieces picker show it. */
+/** A Piece in brief, as an Event's running order and the first-Pieces picker show it. */
 export type PieceSummary = {
   readonly id: PieceId;
   readonly title: string;
@@ -36,7 +36,7 @@ export type RepertoireEntry = {
   readonly notes: string;
   readonly practiceTracks: number;
   readonly scores: number;
-  readonly performances: number;
+  readonly events: number;
 };
 
 /** `text` without leading or trailing spaces and with each run of spaces made one. */
@@ -73,9 +73,9 @@ const plural = (count: number, one: string, many: string): string =>
 export const removalSummary = ({
   practiceTracks,
   scores,
-  performances,
-}: Pick<RepertoireEntry, 'practiceTracks' | 'scores' | 'performances'>): string =>
-  `It has ${plural(practiceTracks, 'Practice Track', 'Practice Tracks')} and ${plural(scores, 'Score', 'Scores')}, and is in ${plural(performances, 'Performance', 'Performances')}. All of them go with it.`;
+  events,
+}: Pick<RepertoireEntry, 'practiceTracks' | 'scores' | 'events'>): string =>
+  `It has ${plural(practiceTracks, 'Practice Track', 'Practice Tracks')} and ${plural(scores, 'Score', 'Scores')}, and is in ${plural(events, 'Event', 'Events')}. All of them go with it.`;
 
 /** Why a change to a Piece was not made. */
 export type PieceProblem = 'not-allowed' | 'duplicate' | 'invalid' | 'gone' | 'failed';

@@ -1,5 +1,5 @@
-// Performances: how one is identified, how they are listed, who may change them and what the screens
-// say when a change is refused. See Performance and Performance Overview in CONTEXT.md.
+// Events: how one is identified, how they are listed, who may change them and what the screens
+// say when a change is refused. See Event and Event Overview in CONTEXT.md.
 import type { DialogCopy } from './admin-dialogs';
 import { choirTimeOf, instantOfChoirTime, localDateTimeOf, type ChoirTimeZone } from './choir-time';
 import type { Permission } from './permissions';
@@ -12,22 +12,21 @@ import {
 } from './playthrough';
 import type { PartNames } from './practice-tracks';
 
-declare const performanceIdBrand: unique symbol;
+declare const eventIdBrand: unique symbol;
 
-/** The id of a Performance, from `performanceIdOf`. */
-export type PerformanceId = string & { readonly [performanceIdBrand]: true };
+/** The id of an Event, from `eventIdOf`. */
+export type EventId = string & { readonly [eventIdBrand]: true };
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export const isPerformanceId = (value: unknown): value is PerformanceId =>
+export const isEventId = (value: unknown): value is EventId =>
   typeof value === 'string' && uuidPattern.test(value);
 
-/** `raw` as a Performance id if it is a UUID, otherwise null. */
-export const performanceIdOf = (raw: string): PerformanceId | null =>
-  isPerformanceId(raw) ? raw : null;
+/** `raw` as an Event id if it is a UUID, otherwise null. */
+export const eventIdOf = (raw: string): EventId | null => (isEventId(raw) ? raw : null);
 
-export type SidebarPerformance = {
-  readonly id: PerformanceId;
+export type SidebarEvent = {
+  readonly id: EventId;
   readonly name: string;
   readonly startsAt: Date;
   readonly endsAt: Date;
@@ -36,39 +35,36 @@ export type SidebarPerformance = {
   readonly venue: string;
 };
 
-export type SidebarEntry = SidebarPerformance & { readonly archived: boolean };
+export type SidebarEntry = SidebarEvent & { readonly archived: boolean };
 
-/** A Performance is upcoming until it has ended, and past (archived) after that. */
-const archivedAt = (performance: SidebarPerformance, now: Date): boolean =>
-  performance.endsAt <= now;
+/** An Event is upcoming until it has ended, and past (archived) after that. */
+const archivedAt = (event: SidebarEvent, now: Date): boolean => event.endsAt <= now;
 
-const byStart = (a: SidebarPerformance, b: SidebarPerformance): number =>
+const byStart = (a: SidebarEvent, b: SidebarEvent): number =>
   a.startsAt.getTime() - b.startsAt.getTime();
 
-/** Upcoming Performances soonest first, and past ones most recent first. */
-const upcomingAndPast = <P extends SidebarPerformance>(
-  performances: readonly P[],
+/** Upcoming Events soonest first, and past ones most recent first. */
+const upcomingAndPast = <P extends SidebarEvent>(
+  events: readonly P[],
   now: Date,
 ): { readonly upcoming: readonly P[]; readonly past: readonly P[] } => ({
-  upcoming: performances.filter((performance) => !archivedAt(performance, now)).toSorted(byStart),
-  past: performances
-    .filter((performance) => archivedAt(performance, now))
-    .toSorted((a, b) => byStart(b, a)),
+  upcoming: events.filter((event) => !archivedAt(event, now)).toSorted(byStart),
+  past: events.filter((event) => archivedAt(event, now)).toSorted((a, b) => byStart(b, a)),
 });
 
-/** Upcoming Performances soonest first, then past ones, most recent first, each marked archived or not. */
-export const sidebarPerformances = (
-  performances: readonly SidebarPerformance[],
+/** Upcoming Events soonest first, then past ones, most recent first, each marked archived or not. */
+export const sidebarEvents = (
+  events: readonly SidebarEvent[],
   now: Date,
 ): readonly SidebarEntry[] => {
-  const { upcoming, past } = upcomingAndPast(performances, now);
+  const { upcoming, past } = upcomingAndPast(events, now);
   return [
-    ...upcoming.map((performance) => ({ ...performance, archived: false })),
-    ...past.map((performance) => ({ ...performance, archived: true })),
+    ...upcoming.map((event) => ({ ...event, archived: false })),
+    ...past.map((event) => ({ ...event, archived: true })),
   ];
 };
 
-export type HomeTimeline<P extends SidebarPerformance> = {
+export type HomeTimeline<P extends SidebarEvent> = {
   /** Ended, most recent first: collapsed above the Today marker. */
   readonly past: readonly P[];
   /** The earliest start among those not yet ended, so one in progress counts; shown largest. */
@@ -77,32 +73,32 @@ export type HomeTimeline<P extends SidebarPerformance> = {
   readonly later: readonly P[];
 };
 
-/** How Home lays Performances out around the Today marker. */
-export const homeTimeline = <P extends SidebarPerformance>(
-  performances: readonly P[],
+/** How Home lays Events out around the Today marker. */
+export const homeTimeline = <P extends SidebarEvent>(
+  events: readonly P[],
   now: Date,
 ): HomeTimeline<P> => {
-  const { upcoming, past } = upcomingAndPast(performances, now);
+  const { upcoming, past } = upcomingAndPast(events, now);
   const [next, ...later] = upcoming;
   return { past, next: next ?? null, later };
 };
 
-/** What the Edit Performance dialog changes, and what a Performance's heading shows: name, times, venue. */
-export type PerformanceDetails = SidebarPerformance & { readonly venue: string };
+/** What the Edit Event dialog changes, and what an Event's heading shows: name, times, venue. */
+export type EventDetails = SidebarEvent & { readonly venue: string };
 
-/** A Piece in a Performance's running order, with its tracks: enough to say what the Singer would hear on it. */
-export type PerformancePiece = PieceSummary & { readonly tracks: readonly PlaythroughTrack[] };
+/** A Piece in an Event's running order, with its tracks: enough to say what the Singer would hear on it. */
+export type EventPiece = PieceSummary & { readonly tracks: readonly PlaythroughTrack[] };
 
-/** A Performance with its details and its Pieces, with their tracks, in running order: what Home and the Overview load. */
-export type PerformanceWithPieces = PerformanceDetails & {
-  readonly pieces: readonly PerformancePiece[];
+/** An Event with its details and its Pieces, with their tracks, in running order: what Home and the Overview load. */
+export type EventWithPieces = EventDetails & {
+  readonly pieces: readonly EventPiece[];
 };
 
 /** A Piece on a Home tile, saying what the Singer would hear on it. */
 export type HomeTilePiece = PieceSummary & { readonly heard: WhatYouWouldHear };
 
-/** An upcoming Performance as its Home tile shows it. */
-export type HomeTile = PerformanceDetails & {
+/** An upcoming Event as its Home tile shows it. */
+export type HomeTile = EventDetails & {
   /** How soon it starts, such as `In 3 days`. */
   readonly startsIn: string;
   readonly pieces: readonly HomeTilePiece[];
@@ -110,21 +106,21 @@ export type HomeTile = PerformanceDetails & {
 
 /** What a Home tile shows for a Singer singing `voicePartId`, at `now`. */
 export const homeTileOf = (
-  { pieces, ...performance }: PerformanceWithPieces,
+  { pieces, ...event }: EventWithPieces,
   now: Date,
   zone: ChoirTimeZone,
   voicePartId: string,
   nameOf: PartNames,
 ): HomeTile => ({
-  ...performance,
-  startsIn: startsIn(performance.startsAt, performance.endsAt, now, zone),
+  ...event,
+  startsIn: startsIn(event.startsAt, event.endsAt, now, zone),
   // Home has no Play-through options, so its tiles say what the defaults would play.
   pieces: resolvePlaythrough(pieces, voicePartId, nameOf, defaultPlaythroughOptions).map(
     ({ piece: { id, title, composer }, heard }) => ({ id, title, composer, heard }),
   ),
 });
 
-/** A past Performance on Home: a dimmed row, without its Pieces. */
+/** A past Event on Home: a dimmed row, without its Pieces. */
 export const pastRowOf = ({
   id,
   name,
@@ -132,35 +128,35 @@ export const pastRowOf = ({
   endsAt,
   isMajor,
   venue,
-}: PerformanceWithPieces): PerformanceDetails => ({ id, name, startsAt, endsAt, isMajor, venue });
+}: EventWithPieces): EventDetails => ({ id, name, startsAt, endsAt, isMajor, venue });
 
-export type AddToPerformanceChoice = SidebarEntry & { readonly alreadyIn: boolean };
+export type AddToEventChoice = SidebarEntry & { readonly alreadyIn: boolean };
 
 /**
- * The Performances "Add to a Performance…" offers for a Piece: upcoming first, then past ones, each
+ * The Events "Add to an Event…" offers for a Piece: upcoming first, then past ones, each
  * marked when the Piece is in it already (shown ticked and disabled).
  */
-export const addToPerformanceChoices = (
-  performances: readonly SidebarPerformance[],
-  pieceIsIn: readonly PerformanceId[],
+export const addToEventChoices = (
+  events: readonly SidebarEvent[],
+  pieceIsIn: readonly EventId[],
   now: Date,
-): readonly AddToPerformanceChoice[] =>
-  sidebarPerformances(performances, now).map((entry) => ({
+): readonly AddToEventChoice[] =>
+  sidebarEvents(events, now).map((entry) => ({
     ...entry,
     alreadyIn: pieceIsIn.includes(entry.id),
   }));
 
-export type PerformanceTimes = { readonly startsAt: Date; readonly endsAt: Date };
+export type EventTimes = { readonly startsAt: Date; readonly endsAt: Date };
 
 /**
  * The start and end a form gave, entered in the Choir Time Zone, as moments; null when either is not
  * a date and time or the end is not after the start.
  */
-export const performanceTimesOf = (
+export const eventTimesOf = (
   start: string,
   end: string,
   zone: ChoirTimeZone,
-): PerformanceTimes | null => {
+): EventTimes | null => {
   const [localStart, localEnd] = [localDateTimeOf(start), localDateTimeOf(end)];
   if (localStart === null || localEnd === null) return null;
   const times = {
@@ -187,20 +183,19 @@ export const dayIn = (moment: Date, zone: ChoirTimeZone): string => {
 const clockIn = (moment: Date, zone: ChoirTimeZone): string =>
   choirTimeOf(moment, zone).slice('YYYY-MM-DDT'.length);
 
-/** When a Performance is, in the Choir Time Zone: the day once if it ends on the day it starts. */
-export const performanceWhen = (startsAt: Date, endsAt: Date, zone: ChoirTimeZone): string => {
+/** When an Event is, in the Choir Time Zone: the day once if it ends on the day it starts. */
+export const eventWhen = (startsAt: Date, endsAt: Date, zone: ChoirTimeZone): string => {
   const [startDay, endDay] = [dayIn(startsAt, zone), dayIn(endsAt, zone)];
   return startDay === endDay
     ? `${startDay}, ${clockIn(startsAt, zone)}–${clockIn(endsAt, zone)}`
     : `${startDay}, ${clockIn(startsAt, zone)} – ${endDay}, ${clockIn(endsAt, zone)}`;
 };
 
-/** A Performance's heading line: when it is, then its venue if it has one. */
-export const performanceWhenAndWhere = (
-  { startsAt, endsAt, venue }: Readonly<Pick<PerformanceDetails, 'startsAt' | 'endsAt' | 'venue'>>,
+/** An Event's heading line: when it is, then its venue if it has one. */
+export const eventWhenAndWhere = (
+  { startsAt, endsAt, venue }: Readonly<Pick<EventDetails, 'startsAt' | 'endsAt' | 'venue'>>,
   zone: ChoirTimeZone,
-): string =>
-  [performanceWhen(startsAt, endsAt, zone), ...(venue === '' ? [] : [venue])].join(' · ');
+): string => [eventWhen(startsAt, endsAt, zone), ...(venue === '' ? [] : [venue])].join(' · ');
 
 /** The calendar date of a moment in the Choir Time Zone, as a day number that can be subtracted. */
 const dayNumber = (moment: Date, zone: ChoirTimeZone): number =>
@@ -210,7 +205,7 @@ const dayNumber = (moment: Date, zone: ChoirTimeZone): number =>
 const daysUntil = (moment: Date, now: Date, zone: ChoirTimeZone): number =>
   dayNumber(moment, zone) - dayNumber(now, zone);
 
-/** How soon a Performance starts, counting days in the Choir Time Zone: `On now`, `Today`, `In 3 days`. */
+/** How soon an Event starts, counting days in the Choir Time Zone: `On now`, `Today`, `In 3 days`. */
 export const startsIn = (startsAt: Date, endsAt: Date, now: Date, zone: ChoirTimeZone): string => {
   if (startsAt <= now && now < endsAt) return 'On now';
   const days = daysUntil(startsAt, now, zone);
@@ -220,7 +215,7 @@ export const startsIn = (startsAt: Date, endsAt: Date, now: Date, zone: ChoirTim
 
 /** What the banner says about a Major Performance. */
 export type MajorBanner = {
-  readonly id: PerformanceId;
+  readonly id: EventId;
   readonly name: string;
   /** The day it starts, such as `Sun 11 Oct 2026`. */
   readonly day: string;
@@ -236,13 +231,13 @@ export const majorBannerMaxDays = 365;
  * shows it.
  */
 export const majorBannerOf = (
-  performances: readonly SidebarPerformance[],
+  events: readonly SidebarEvent[],
   now: Date,
   zone: ChoirTimeZone,
   daysBefore: number | null,
 ): MajorBanner | null => {
   const { next } = homeTimeline(
-    performances.filter(({ isMajor }) => isMajor),
+    events.filter(({ isMajor }) => isMajor),
     now,
   );
   if (next === null) return null;
@@ -251,23 +246,23 @@ export const majorBannerOf = (
   return { id, name, day: dayIn(startsAt, zone), startsIn: startsIn(startsAt, endsAt, now, zone) };
 };
 
-/** Which Performances hold which Pieces: one entry per Piece per Performance. */
-type PerformanceEntry = { readonly pieceId: PieceId; readonly performanceId: PerformanceId };
+/** Which Events hold which Pieces: one entry per Piece per Event. */
+type EventEntry = { readonly pieceId: PieceId; readonly eventId: EventId };
 
-/** The upcoming Performances a Piece is in, for its row in the Repertoire, in the order given. */
+/** The upcoming Events a Piece is in, for its row in the Repertoire, in the order given. */
 export const upcomingWith = (
   piece: PieceId,
-  entries: readonly PerformanceEntry[],
-  performances: readonly SidebarEntry[],
+  entries: readonly EventEntry[],
+  events: readonly SidebarEntry[],
 ): readonly SidebarEntry[] => {
   const holding = new Set(
-    entries.filter(({ pieceId }) => pieceId === piece).map(({ performanceId }) => performanceId),
+    entries.filter(({ pieceId }) => pieceId === piece).map(({ eventId }) => eventId),
   );
-  return performances.filter(({ id, archived }) => !archived && holding.has(id));
+  return events.filter(({ id, archived }) => !archived && holding.has(id));
 };
 
 /**
- * The first Pieces, in the order they were ticked: the running order a new Performance starts with.
+ * The first Pieces, in the order they were ticked: the running order a new Event starts with.
  * Ticking one already ticked keeps its place; unticking takes it out.
  */
 export const toggleTicked = <Id>(ticked: readonly Id[], id: Id, on: boolean): readonly Id[] => {
@@ -275,72 +270,69 @@ export const toggleTicked = <Id>(ticked: readonly Id[], id: Id, on: boolean): re
   return ticked.includes(id) ? ticked : [...ticked, id];
 };
 
-/** Whether New Performance is shown: creating one, with its first Pieces and major mark, needs `append`. */
-export const mayCreatePerformance = (held: readonly Permission[]): boolean =>
-  held.includes('append');
+/** Whether New Event is shown: creating one, with its first Pieces and major mark, needs `append`. */
+export const mayCreateEvent = (held: readonly Permission[]): boolean => held.includes('append');
 
-export type PerformanceAction = 'edit' | 'major' | 'delete';
+export type EventAction = 'edit' | 'major' | 'delete';
 
 /**
- * The Performance actions shown: Edit (name, times, venue) and marking it major or not need
+ * The Event actions shown: Edit (name, times, venue) and marking it major or not need
  * `update`, Delete `delete`.
  */
-export const performanceActionsFor = (
-  held: readonly Permission[],
-): readonly PerformanceAction[] => [
+export const eventActionsFor = (held: readonly Permission[]): readonly EventAction[] => [
   ...(held.includes('update') ? (['edit', 'major'] as const) : []),
   ...(held.includes('delete') ? (['delete'] as const) : []),
 ];
 
 /**
- * Whether a Singer may change a running order: "Add to a Performance…", "Remove from this
- * Performance" and dragging the Pieces into a new order all need `update`.
+ * Whether a Singer may change a running order: "Add to an Event…", "Remove from this
+ * Event" and dragging the Pieces into a new order all need `update`.
  */
 export const mayChangeRunningOrder = (held: readonly Permission[]): boolean =>
   held.includes('update');
 
 export type PieceRowAction = 'remove';
 
-/** The actions on a Piece's row in the Overview: "Remove from this Performance" needs `update`. */
+/** The actions on a Piece's row in the Overview: "Remove from this Event" needs `update`. */
 export const pieceRowActionsFor = (held: readonly Permission[]): readonly PieceRowAction[] =>
   mayChangeRunningOrder(held) ? ['remove'] : [];
 
-/** Why a change to a Performance was not made. */
-export type PerformanceProblem =
+/** Why a change to an Event was not made. */
+export type EventProblem =
   'not-allowed' | 'duplicate' | 'already-in' | 'invalid' | 'list-changed' | 'gone' | 'failed';
 
-export const performanceMessages: Readonly<Record<PerformanceProblem, string>> = {
+export const eventMessages: Readonly<Record<EventProblem, string>> = {
   'not-allowed': 'You do not have permission to do that.',
-  duplicate: 'There is already a Performance with that name and start.',
-  'already-in': 'That Piece is already in one of those Performances.',
-  invalid: 'A Performance needs a name, and its end must come after its start.',
-  'list-changed': 'Someone else changed this Performance. Its Pieces have been refreshed.',
-  gone: 'That Performance or Piece no longer exists. The page has been refreshed.',
+  duplicate: 'There is already an Event with that name and start.',
+  'already-in': 'That Piece is already in one of those Events.',
+  invalid: 'An Event needs a name, and its end must come after its start.',
+  'list-changed': 'Someone else changed this Event. Its Pieces have been refreshed.',
+  gone: 'That Event or Piece no longer exists. The page has been refreshed.',
   failed: 'That did not work. Try again in a moment.',
 };
 
-export type PerformanceDialogKind = 'new' | 'edit' | 'delete';
+export type EventDialogKind = 'new' | 'edit' | 'delete';
 
-/** The wording for a dialog about a Performance; delete says its Pieces stay. */
-export const performanceDialogCopy = (kind: PerformanceDialogKind, name: string): DialogCopy => {
+/** The wording for a dialog about an Event; delete says its Pieces stay. */
+export const eventDialogCopy = (kind: EventDialogKind, name: string): DialogCopy => {
   switch (kind) {
     case 'new':
       return {
-        title: 'New Performance',
+        title: 'New Event',
         description: 'Give it a name, a start and an end, and choose its first Pieces if you like.',
-        submit: 'Add Performance',
+        submit: 'Add Event',
       };
     case 'edit':
       return {
-        title: 'Edit Performance',
+        title: 'Edit Event',
         description: 'Change the name, times or venue.',
-        submit: 'Save Performance',
+        submit: 'Save Event',
       };
     case 'delete':
       return {
         title: `Delete ${name}?`,
         description: 'Its Pieces stay in the Repertoire. This cannot be undone.',
-        submit: 'Delete Performance',
+        submit: 'Delete Event',
       };
   }
 };

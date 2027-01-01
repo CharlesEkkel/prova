@@ -155,7 +155,7 @@ test.describe('the Repertoire', () => {
       await page.getByRole('menuitem', { name: /^Delete/ }).click();
       const confirmation = page.getByRole('alertdialog');
       await expect(confirmation).toContainText(
-        '0 Practice Tracks and 0 Scores, and is in 0 Performances',
+        '0 Practice Tracks and 0 Scores, and is in 0 Events',
       );
 
       await confirmation.getByRole('button', { name: 'Cancel' }).click();

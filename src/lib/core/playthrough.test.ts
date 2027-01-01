@@ -70,8 +70,8 @@ describe('chooseTrack', () => {
 describe('resolvePlaythrough', () => {
   const nameOf = (voicePartId: string) => (voicePartId === alto ? 'Alto' : 'Tenor');
 
-  // One Performance with every Piece shape, resolved for an Alto.
-  const performance: readonly PlaythroughPiece[] = [
+  // One Event with every Piece shape, resolved for an Alto.
+  const event: readonly PlaythroughPiece[] = [
     { id: 'both', tracks: [part('both-alto', alto), combined('both-all')] },
     { id: 'all-and-tenor', tracks: [part('tenor-part', tenor), combined('all-and-tenor-all')] },
     { id: 'none', tracks: [] },
@@ -140,12 +140,12 @@ describe('resolvePlaythrough', () => {
     'with prefer-my-Voice-Part $preferVoicePart, plays and labels every Piece in order',
     ({ preferVoicePart, played: playedIds, heard }) => {
       for (const skipEmpty of everySkipEmpty) {
-        const entries = resolvePlaythrough(performance, alto, nameOf, {
+        const entries = resolvePlaythrough(event, alto, nameOf, {
           skipEmpty,
           preferVoicePart,
         });
 
-        expect(entries.map((entry) => entry.piece)).toEqual(performance);
+        expect(entries.map((entry) => entry.piece)).toEqual(event);
         expect(entries.map(played)).toEqual(playedIds);
         expect(entries.map((entry) => entry.heard.text)).toEqual(heard);
         expect(entries.map((entry) => entry.heard.playable)).toEqual(
@@ -170,7 +170,7 @@ describe('resolvePlaythrough', () => {
     'with skip-empty $skipEmpty, pauses at or skips only Pieces with nothing to play',
     ({ skipEmpty, kinds }) => {
       for (const preferVoicePart of everyPreferVoicePart) {
-        const entries = resolvePlaythrough(performance, alto, nameOf, {
+        const entries = resolvePlaythrough(event, alto, nameOf, {
           skipEmpty,
           preferVoicePart,
         });
@@ -200,7 +200,7 @@ describe('resolvePlaythrough', () => {
     }
   });
 
-  it('answers nothing for an empty Performance', () => {
+  it('answers nothing for an empty Event', () => {
     expect(
       resolvePlaythrough([], alto, nameOf, { skipEmpty: true, preferVoicePart: true }),
     ).toEqual([]);
@@ -234,7 +234,7 @@ describe('playCount', () => {
     expect(playCount(entries)).toBe(2);
   });
 
-  it('counts nothing for an empty Performance, or one whose every Piece is skipped', () => {
+  it('counts nothing for an empty Event, or one whose every Piece is skipped', () => {
     expect(playCount([])).toBe(0);
     expect(
       playCount(

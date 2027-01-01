@@ -1,20 +1,16 @@
 <script lang="ts">
-  // The dialog that creates a Performance (no `performance`) or edits one: name, start, end and venue,
+  // The dialog that creates an Event (no `event`) or edits one: name, start, end and venue,
   // entered in the Choir Time Zone. Creating also takes the major mark and the first Pieces, from a
   // searchable checklist of the Repertoire kept in the order they were ticked. It posts to the
-  // Performance actions from whatever page it is on and shows a refusal inside itself.
+  // Event actions from whatever page it is on and shows a refusal inside itself.
   import { enhance } from '$app/forms';
   import { goto } from '$app/navigation';
   import { choirTimeOf, type ChoirTimeZone } from '../../core/choir-time';
-  import { overviewLink, formActions, performanceActionPath } from '../../core/paths';
-  import {
-    performanceDialogCopy,
-    toggleTicked,
-    type PerformanceDetails,
-  } from '../../core/performances';
+  import { overviewLink, formActions, eventActionPath } from '../../core/paths';
+  import { eventDialogCopy, toggleTicked, type EventDetails } from '../../core/events';
   import type { PieceId, PieceSummary } from '../../core/pieces';
   import { matchingPieces } from '../../core/search';
-  import { submitPerformanceForm, type PerformanceFormOutcome } from '../../shell/enhance';
+  import { submitEventForm, type EventFormOutcome } from '../../shell/enhance';
   import AlertMessage from '../AlertMessage.svelte';
   import Btn from '../ui/Btn.svelte';
   import CheckRow from '../ui/CheckRow.svelte';
@@ -24,23 +20,21 @@
   const {
     open,
     onClose,
-    performance,
+    event,
     choirTimeZone,
     repertoire,
   }: {
     readonly open: boolean;
     readonly onClose: () => void;
-    /** The Performance being edited, or null to create one. */
-    readonly performance: PerformanceDetails | null;
+    /** The Event being edited, or null to create one. */
+    readonly event: EventDetails | null;
     readonly choirTimeZone: ChoirTimeZone;
-    /** The Pieces a new Performance can start with. */
+    /** The Pieces a new Event can start with. */
     readonly repertoire: readonly PieceSummary[];
   } = $props();
 
   const uid = $props.id();
-  const copy = $derived(
-    performanceDialogCopy(performance === null ? 'new' : 'edit', performance?.name ?? ''),
-  );
+  const copy = $derived(eventDialogCopy(event === null ? 'new' : 'edit', event?.name ?? ''));
 
   let problem = $state<string | undefined>(undefined);
   let search = $state('');
@@ -57,13 +51,13 @@
 
   const shown = $derived(matchingPieces(repertoire, search));
 
-  const done = async (outcome: PerformanceFormOutcome) => {
+  const done = async (outcome: EventFormOutcome) => {
     if (!outcome.ok) {
       problem = outcome.problem;
       return;
     }
     onClose();
-    // A new Performance opens its Overview, on the page the Singer is on.
+    // A new Event opens its Overview, on the page the Singer is on.
     if (outcome.created !== null) await goto(overviewLink(outcome.created));
   };
 
@@ -76,14 +70,14 @@
     <form
       id="{uid}-form"
       method="POST"
-      action={performanceActionPath(
-        performance === null ? formActions.performances.create : formActions.performances.update,
+      action={eventActionPath(
+        event === null ? formActions.events.create : formActions.events.update,
       )}
-      {@attach enhance(submitPerformanceForm(done))}
+      {@attach enhance(submitEventForm(done))}
       class="flex flex-col gap-5"
     >
-      {#if performance !== null}
-        <input type="hidden" name="performance" value={performance.id} />
+      {#if event !== null}
+        <input type="hidden" name="event" value={event.id} />
       {/if}
       <div>
         <label for="{uid}-name" class={fieldLabel}>Name</label>
@@ -93,7 +87,7 @@
           required
           maxlength="120"
           class={input}
-          value={performance?.name ?? ''}
+          value={event?.name ?? ''}
         />
       </div>
       <div class="grid gap-4 sm:grid-cols-2">
@@ -105,7 +99,7 @@
             type="datetime-local"
             required
             class={input}
-            value={localValue(performance?.startsAt)}
+            value={localValue(event?.startsAt)}
           />
         </div>
         <div>
@@ -116,7 +110,7 @@
             type="datetime-local"
             required
             class={input}
-            value={localValue(performance?.endsAt)}
+            value={localValue(event?.endsAt)}
           />
         </div>
       </div>
@@ -128,18 +122,18 @@
           name="venue"
           maxlength="120"
           class={input}
-          value={performance?.venue ?? ''}
+          value={event?.venue ?? ''}
         />
       </div>
 
-      {#if performance === null}
+      {#if event === null}
         <CheckRow
           id="{uid}-major"
           name="major"
           value="on"
           checked={false}
           title="Major Performance"
-          detail="Highlighted wherever Performances appear."
+          detail="Highlighted wherever Events appear."
         />
 
         <fieldset class="flex flex-col gap-2">

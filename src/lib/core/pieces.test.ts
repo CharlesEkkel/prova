@@ -17,7 +17,7 @@ const id = '3f8c1a52-7d4e-4b8a-9c21-0e5f6a7b8c9d';
 const entry = (title: string, composer = ''): RepertoireEntry => {
   const pieceId = pieceIdOf(id);
   if (pieceId === null) throw new Error('bad test id');
-  return { id: pieceId, title, composer, notes: '', practiceTracks: 0, scores: 0, performances: 0 };
+  return { id: pieceId, title, composer, notes: '', practiceTracks: 0, scores: 0, events: 0 };
 };
 
 describe('pieceIdOf', () => {
@@ -59,11 +59,11 @@ describe('repertoireOrder', () => {
 
 describe('removalSummary', () => {
   it('says what goes with the Piece, with plurals', () => {
-    expect(removalSummary({ practiceTracks: 0, scores: 0, performances: 0 })).toBe(
-      'It has 0 Practice Tracks and 0 Scores, and is in 0 Performances. All of them go with it.',
+    expect(removalSummary({ practiceTracks: 0, scores: 0, events: 0 })).toBe(
+      'It has 0 Practice Tracks and 0 Scores, and is in 0 Events. All of them go with it.',
     );
-    expect(removalSummary({ practiceTracks: 1, scores: 1, performances: 1 })).toBe(
-      'It has 1 Practice Track and 1 Score, and is in 1 Performance. All of them go with it.',
+    expect(removalSummary({ practiceTracks: 1, scores: 1, events: 1 })).toBe(
+      'It has 1 Practice Track and 1 Score, and is in 1 Event. All of them go with it.',
     );
   });
 });

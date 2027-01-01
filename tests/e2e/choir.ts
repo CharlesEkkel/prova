@@ -153,8 +153,8 @@ export const addScore = async (piece: PieceId, score: Score = {}): Promise<strin
   return valueOf((await owner()).upload('score', about, body));
 };
 
-/** Adds a Performance holding these Pieces in this order, and answers with its id. */
-export const addPerformance = async (
+/** Adds an Event holding these Pieces in this order, and answers with its id. */
+export const addEvent = async (
   name: string,
   pieces: readonly PieceId[] = [],
   startsAt = '2030-06-01T18:00:00Z',
@@ -163,7 +163,7 @@ export const addPerformance = async (
   isMajor = false,
 ): Promise<string> =>
   valueOf(
-    (await owner()).call('addPerformance', {
+    (await owner()).call('addEvent', {
       name,
       startsAt: new Date(startsAt),
       endsAt: new Date(endsAt),
@@ -173,10 +173,10 @@ export const addPerformance = async (
     }),
   );
 
-export const removePerformancesNamed = async (names: readonly string[]): Promise<void> => {
+export const removeEventsNamed = async (names: readonly string[]): Promise<void> => {
   const { call } = await owner();
-  const performances = await valueOf(call('performances'));
-  for (const { id } of performances.filter(({ name }) => names.includes(name))) {
-    await valueOf(call('deletePerformance', { id }));
+  const events = await valueOf(call('events'));
+  for (const { id } of events.filter(({ name }) => names.includes(name))) {
+    await valueOf(call('deleteEvent', { id }));
   }
 };

@@ -13,7 +13,7 @@
     themeColours,
   } from '../../../../lib/core/colour-theme';
   import { actionPath, formActions } from '../../../../lib/core/paths';
-  import { majorBannerMaxDays } from '../../../../lib/core/performances';
+  import { majorBannerMaxDays } from '../../../../lib/core/events';
   import type { ActionData, PageData } from './$types';
 
   const { data, form }: { readonly data: PageData; readonly form: ActionData } = $props();
@@ -104,8 +104,8 @@
       <Btn type="submit" variant="outline" size="sm">Save time zone</Btn>
     </div>
     <p class={hint}>
-      Every Performance time is entered and shown in this zone, whatever a Singer’s device says.
-      Changing it moves no Performance; it changes how their times read.
+      Every Event time is entered and shown in this zone, whatever a Singer’s device says. Changing
+      it moves no Event; it changes how their times read.
     </p>
   </form>
 

@@ -82,7 +82,7 @@ describe('the Durable Object', () => {
     const piece = await addPiece(owner);
     const startsAt = new Date('2027-05-01T18:00:00Z');
     await run(
-      owner.call('addPerformance', {
+      owner.call('addEvent', {
         name: 'Gala',
         startsAt,
         endsAt: new Date('2027-05-01T20:00:00Z'),
@@ -92,7 +92,7 @@ describe('the Durable Object', () => {
       }),
     );
 
-    expect((await run(owner.call('performances')))[0]?.startsAt).toEqual(startsAt);
+    expect((await run(owner.call('events')))[0]?.startsAt).toEqual(startsAt);
     const refused = await refusal(pending.call('repertoire'));
     expect(refused).toBeInstanceOf(NotAllowed);
     expect(refused).toMatchObject({ needs: 'read' });
@@ -108,19 +108,19 @@ describe('the Durable Object', () => {
       endsAt: new Date('2027-05-01T20:00:00Z'),
     };
     const add = (name: string, pieces: readonly (typeof piece)[]) =>
-      owner.call('addPerformance', { name, ...times, venue: '', isMajor: false, pieces });
+      owner.call('addEvent', { name, ...times, venue: '', isMajor: false, pieces });
     const [empty, full] = [await run(add('Empty', [])), await run(add('Full', [piece]))];
 
-    // Refused at the second Performance, after the first has been written.
-    const refused = owner.call('addPieceToPerformances', { piece, performances: [empty, full] });
+    // Refused at the second Event, after the first has been written.
+    const refused = owner.call('addPieceToEvents', { piece, events: [empty, full] });
     expect(await refusal(refused)).toBeInstanceOf(Taken);
     await runInDurableObject(choir(), (_, { storage }) => {
-      storage.sql.exec(`create trigger broken before insert on performance_pieces
+      storage.sql.exec(`create trigger broken before insert on event_pieces
         begin select raise(abort, 'broken'); end`);
     });
     expect(await refusal(add('Broken', [piece]))).toBeInstanceOf(BackendFailed);
 
-    const stored = await run(owner.call('performancesWithPieces'));
+    const stored = await run(owner.call('eventsWithPieces'));
     expect(stored.map(({ name, pieces }) => [name, pieces.length])).toEqual([
       ['Empty', 0],
       ['Full', 1],
@@ -148,7 +148,7 @@ describe('the Durable Object', () => {
       Array.from({ length: 120 }, (_, index) => addPiece(owner, `Piece ${index.toString()}`)),
     );
     const id = await run(
-      owner.call('addPerformance', {
+      owner.call('addEvent', {
         name: 'Marathon',
         startsAt: new Date('2027-05-01T18:00:00Z'),
         endsAt: new Date('2027-05-02T18:00:00Z'),
@@ -158,9 +158,9 @@ describe('the Durable Object', () => {
       }),
     );
 
-    await run(owner.call('reorderPerformance', { id, ordered: pieces.toReversed() }));
+    await run(owner.call('reorderEvent', { id, ordered: pieces.toReversed() }));
 
-    const stored = await run(owner.call('performance', { id }));
+    const stored = await run(owner.call('event', { id }));
     expect(stored?.pieces.map((piece) => piece.id)).toEqual(pieces.toReversed());
   });
 });

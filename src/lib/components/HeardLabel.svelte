@@ -1,6 +1,6 @@
 <script lang="ts">
   // What a Singer would hear on a Piece, with a dot: green when something plays, amber when nothing
-  // would. Home's tiles and the Performance Overview show it the same way.
+  // would. Home's tiles and the Event Overview show it the same way.
   const {
     text,
     playable,
@@ -8,7 +8,7 @@
   }: {
     readonly text: string;
     readonly playable: boolean;
-    /** On the next Performance's coloured Home tile, which needs lighter text. */
+    /** On the next Event's coloured Home tile, which needs lighter text. */
     readonly hero?: boolean;
   } = $props();
 

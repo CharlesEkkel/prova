@@ -1,11 +1,11 @@
 # Prova
 
-A mobile-first web app where choir singers find and play practice audio for the pieces they are learning, organised around upcoming performances.
+A mobile-first web app where choir singers find and play practice audio for the pieces they are learning, organised around the choir's upcoming performances and rehearsals.
 
 ## Language
 
 **Piece**:
-A single musical work the choir is learning or performing. Has a title, a composer (both required) and optional Conductor's Notes. Two Pieces may share a title, but not a title and composer together, ignoring case and extra spaces. Deleting a Piece takes its Practice Tracks and Scores with it and removes it from every Performance.
+A single musical work the choir is learning or performing. Has a title, a composer (both required) and optional Conductor's Notes. Two Pieces may share a title, but not a title and composer together, ignoring case and extra spaces. Deleting a Piece takes its Practice Tracks and Scores with it and removes it from every Event.
 _Avoid_: Song, track, number
 
 **Voice Part**:
@@ -28,32 +28,40 @@ _Avoid_: Full mix, tutti
 A PDF of the written music for a Piece, uploaded alongside its Practice Tracks, up to the choir's Score upload limit (20 MB unless configured otherwise), which is separate from the Practice Track limit because scanned scores are larger than audio. A Piece can have several, each labelled, including instrumental Scores. At most one is marked as the **choir score**: the one the choir treats as its own, offered first on the player and followed through a Play-through. A Score is never opened for a Singer, who may use their own music; they open it on request. Marking a choir score at upload needs `append` only when the Piece has none, and replacing one needs `update`. Deleting the choir score leaves the Piece without one.
 _Avoid_: Sheet music, chart
 
+**Event**:
+Anything the choir meets for at a set time, holding an ordered list of Pieces. It is either a Performance or a Rehearsal, chosen when it is created and fixed after that. Has a name, a start and an end (each a date and time, the end after the start) and an optional venue. A Piece may belong to several Events, appears at most once in each, and may have no Practice Tracks yet. An Event is upcoming until it has ended and past after that; past ones are archived, the default view lists upcoming ones, and a past Event can still be edited. Names need not be unique, but two Events may not share a name and a start together, ignoring case and extra spaces. Created by a Singer with `append` (who may add its first Pieces, copying them from another Event if they like); changed afterwards by one with `update`.
+_Avoid_: Date, session, engagement, call, milestone
+
 **Performance**:
-An event with a name, a start and an end (each a date and time, the end after the start) and an optional venue, that the choir works toward, holding an ordered list of Pieces. A Piece may belong to several Performances, appears at most once in each, and may have no Practice Tracks yet. A Performance is upcoming until it has ended and past after that; past ones are archived, the default view lists upcoming ones, and a past Performance can still be edited. Names need not be unique, but two Performances may not share a name and a start together, ignoring case and extra spaces. Created by a Singer with `append` (who may add its first Pieces and mark it major); its name, times, venue and Pieces are changed afterwards by one with `update`.
-_Avoid_: Milestone, event, gig, concert
+An Event the choir works toward and gives to an audience. Its Pieces are its **running order**. Only a Performance can be major.
+_Avoid_: Gig, concert, or using it for every Event
+
+**Rehearsal**:
+An Event where the choir practises. Its Pieces are its **practice list**, and each can carry a short note (up to 200 characters) for that Rehearsal alone, shown with the Piece in the Event Overview and during a Play-through, such as "bars 20–48, from memory"; directions that always hold for a Piece are its Conductor's Notes. Several weekly Rehearsals can be created at once, but each then stands alone: changing or deleting one leaves the others as they are. It is not tied to any Performance.
+_Avoid_: Practice, session, series
 
 **Choir Time Zone**:
-The one time zone the whole choir's Performance times are entered and shown in, whatever a Singer's device says. Chosen by a Singer with `manage-users`, a site setting like the Colour Theme.
+The one time zone the whole choir's Event times are entered and shown in, whatever a Singer's device says. Chosen by a Singer with `manage-users`, a site setting like the Colour Theme.
 _Avoid_: Local time, device time zone
 
 **Major Performance**:
-A Performance the choir singles out. Any number can be major. Each is highlighted wherever Performances appear, and a banner on every screen shows the closest upcoming one (the earliest start among those not yet ended) once it is near, two weeks ahead unless a Singer with `manage-users` sets another number of days or has it always show. A Singer with `update` marks it, or a Singer with `append` when first creating the Performance.
+A Performance the choir singles out. Any number can be major. Each is highlighted wherever Events appear, and a banner on every screen shows the closest upcoming one (the earliest start among those not yet ended) once it is near, two weeks ahead unless a Singer with `manage-users` sets another number of days or has it always show. A Singer with `update` marks it, or a Singer with `append` when first creating the Performance.
 _Avoid_: Featured, pinned, headline
 
-**Performance Overview**:
-The view opened by tapping any Performance. It lists the Performance's Pieces, holds the Play-through options, and is the only place a Play-through is started. Tapping a Piece in it opens that Piece on its own, exactly as if opened from the repertoire.
+**Event Overview**:
+The view opened by tapping any Event. It lists the Event's Pieces, holds the Play-through options, and is the only place a Play-through is started. Tapping a Piece in it opens that Piece on its own, exactly as if opened from the repertoire.
 _Avoid_: Details page, preview
 
 **Home**:
-The first screen after signing in: a timeline of Performances showing what is coming and when, upcoming by default with past ones collapsed above a Today marker. The next Performance (the earliest start among those not yet ended, so one in progress counts) is shown largest, and each Performance lists its Pieces with what the Singer would hear on each. Tapping any Performance on it opens its Performance Overview; nothing on Home starts playback.
+The first screen after signing in: a timeline of Events showing what is coming and when, upcoming by default with past ones collapsed above a Today marker. The next Event of either kind (the earliest start among those not yet ended, so one in progress counts) is shown largest, Rehearsals look plainer than Performances, and each Event lists its Pieces with what the Singer would hear on each. Tapping any Event on it opens its Event Overview; nothing on Home starts playback.
 _Avoid_: Dashboard, landing page
 
 **Repertoire**:
-The list of every Piece the choir has, including those in no Performance and those with no Practice Tracks yet, which are visibly marked. Sorted A to Z. Has its own page.
+The list of every Piece the choir has, including those in no Event and those with no Practice Tracks yet, which are visibly marked. Sorted A to Z. Has its own page.
 _Avoid_: Library, catalogue, song list
 
 **Play-through**:
-Playing a Performance's Pieces in order, from the first Piece. Two options, both off by default: skip Pieces with no usable Practice Track (otherwise it pauses at an empty Piece), and prefer my Voice Part (off: it plays the Combined Track and falls back to the Singer's part track; on: the reverse, the Singer's part track falling back to the Combined Track). A Singer's choices are remembered per device, like the Display Mode, and apply to every Performance. Started from the Performance Overview, for a past Performance as for an upcoming one. It starts playing at once and moves on to the next Piece as each one ends. The options can be changed while it plays, and a change applies from the next Piece. It plays the Pieces and Practice Tracks as they were when it started.
+Playing an Event's Pieces in order, from the first Piece. Two options, both off by default: skip Pieces with no usable Practice Track (otherwise it pauses at an empty Piece), and prefer my Voice Part (off: it plays the Combined Track and falls back to the Singer's part track; on: the reverse, the Singer's part track falling back to the Combined Track). A Singer's choices are remembered per device, like the Display Mode, and apply to every Event. Started from the Event Overview, for a past Event as for an upcoming one. It starts playing at once and moves on to the next Piece as each one ends. The options can be changed while it plays, and a change applies from the next Piece. It plays the Pieces and Practice Tracks as they were when it started.
 _Avoid_: Playlist, queue, autoplay
 
 **Singer**:
@@ -71,7 +79,7 @@ _Avoid_: Part picker, track selector
 ## Access
 
 **Permission**:
-A single capability: `read`, `append` (add new Pieces, Practice Tracks, Scores and Performances, including tagging them as they are first added, never alter existing ones), `update` (edit names, labels and Performance tags, and reorder a Performance's Pieces, only; this includes marking a Performance major), `delete`, `manage-users` (run the admin portal: approving Singers, Roles, Invite Links, removing Singers, editing the Voice Parts and the Colour Theme), or `manage-admins` (grant or revoke `manage-users`, directly or through a Role, and remove or change the Roles of a Singer who holds it; held only by an Owner). A Singer is only shown the actions their Permissions allow.
+A single capability: `read`, `append` (add new Pieces, Practice Tracks, Scores and Events, including tagging them as they are first added, never alter existing ones), `update` (edit names, labels, Event details and practice list notes, and add, remove and reorder an Event's Pieces, only; this includes marking a Performance major), `delete`, `manage-users` (run the admin portal: approving Singers, Roles, Invite Links, removing Singers, editing the Voice Parts and the Colour Theme), or `manage-admins` (grant or revoke `manage-users`, directly or through a Role, and remove or change the Roles of a Singer who holds it; held only by an Owner). A Singer is only shown the actions their Permissions allow.
 _Avoid_: Right, privilege
 
 **Role**:

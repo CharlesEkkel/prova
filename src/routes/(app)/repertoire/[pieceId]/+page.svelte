@@ -1,8 +1,8 @@
 <script lang="ts">
   import { ArrowLeft, CalendarPlus, Pencil } from '@lucide/svelte';
-  import AddToPerformancesDialog from '../../../../lib/components/performances/AddToPerformancesDialog.svelte';
-  import PiecePerformances from '../../../../lib/components/performances/PiecePerformances.svelte';
-  import { addToPerformanceChoices } from '../../../../lib/core/performances';
+  import AddToEventsDialog from '../../../../lib/components/events/AddToEventsDialog.svelte';
+  import PieceEvents from '../../../../lib/components/events/PieceEvents.svelte';
+  import { addToEventChoices } from '../../../../lib/core/events';
   import PieceDetails from '../../../../lib/components/PieceDetails.svelte';
   import PieceFormDialog from '../../../../lib/components/PieceFormDialog.svelte';
   import PlaybackScope from '../../../../lib/components/PlaybackScope.svelte';
@@ -23,7 +23,7 @@
   // A refusal is shown inside the open dialog; reopening it does not bring back the last one's.
   let dismissed = $state<ActionData>(null);
   const editProblem = $derived(form !== dismissed ? form?.problem : undefined);
-  let addingToPerformances = $state(false);
+  let addingToEvents = $state(false);
   const pieceActions = $derived([
     ...(data.mayEditPiece
       ? [
@@ -38,22 +38,20 @@
           },
         ]
       : []),
-    ...(data.mayAddToPerformances
+    ...(data.mayAddToEvents
       ? [
           {
-            key: 'add-to-performances',
-            label: 'Add to a Performance…',
+            key: 'add-to-events',
+            label: 'Add to an Event…',
             icon: CalendarPlus,
             run: () => {
-              addingToPerformances = true;
+              addingToEvents = true;
             },
           },
         ]
       : []),
   ]);
-  const inPerformances = $derived(
-    data.performances.filter(({ id }) => data.pieceIsIn.includes(id)),
-  );
+  const inEvents = $derived(data.events.filter(({ id }) => data.pieceIsIn.includes(id)));
 
   let uploading = $state(false);
   let uploadingScore = $state(false);
@@ -70,7 +68,7 @@
     <PieceDetails {piece} />
   </ManageMenu>
 
-  <PiecePerformances performances={inPerformances} choirTimeZone={data.choirTimeZone} />
+  <PieceEvents events={inEvents} choirTimeZone={data.choirTimeZone} />
 
   <!-- Keyed by Piece, so moving to another Piece stops the audio and starts the player fresh. -->
   {#key piece.id}
@@ -141,14 +139,14 @@
   limitMiB={data.scoreUploadLimitMiB}
 />
 
-<AddToPerformancesDialog
-  open={addingToPerformances}
+<AddToEventsDialog
+  open={addingToEvents}
   onClose={() => {
-    addingToPerformances = false;
+    addingToEvents = false;
   }}
   pieceId={piece.id}
   pieceTitle={piece.title}
-  choices={addToPerformanceChoices(data.performances, data.pieceIsIn, new Date())}
+  choices={addToEventChoices(data.events, data.pieceIsIn, new Date())}
   choirTimeZone={data.choirTimeZone}
 />
 

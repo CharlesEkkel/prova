@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The Play-through player: plays a Performance's Pieces in order, from the first, as soon as it
+  // The Play-through player: plays an Event's Pieces in order, from the first, as soon as it
   // opens, and moves on as each one ends. Where it goes on each move is decided in core
   // (playthrough-run.ts); this screen only plays what the run says. The audio belongs to the
   // PlaybackScope around it, which stops it when the Singer leaves.
@@ -7,7 +7,7 @@
   import { untrack } from 'svelte';
   import { Play, RotateCcw } from '@lucide/svelte';
   import { playthroughPath, trackAudioPath } from '../../core/paths';
-  import type { PerformanceId } from '../../core/performances';
+  import type { EventId } from '../../core/events';
   import {
     choiceOptions,
     defaultChoice,
@@ -40,7 +40,7 @@
   import RunningOrder from './RunningOrder.svelte';
 
   const {
-    performance,
+    event,
     pieces,
     voiceParts,
     voicePartId,
@@ -48,14 +48,14 @@
     overview,
     player,
   }: {
-    readonly performance: { readonly id: PerformanceId; readonly name: string };
+    readonly event: { readonly id: EventId; readonly name: string };
     readonly pieces: readonly RunPiece[];
     readonly voiceParts: readonly VoicePart[];
     /** The Singer's default Voice Part. */
     readonly voicePartId: string;
     /** The options the address carries. */
     readonly initialOptions: PlaythroughOptions;
-    /** The Performance's Overview, to go back to. */
+    /** The Event's Overview, to go back to. */
     readonly overview: string;
     readonly player: AudioPlayer;
   } = $props();
@@ -144,7 +144,7 @@
     options = changed;
     void setPlaythroughOptions(changed);
     // A reload keeps the options, without a new history entry for each flip.
-    void goto(playthroughPath(performance.id, changed), {
+    void goto(playthroughPath(event.id, changed), {
       state: {},
       shallow: true,
       replace: true,
@@ -159,7 +159,7 @@
       aria-label="Back to the Overview"
       class="inline-flex min-h-11 items-center text-sm text-zinc-500"
     >
-      ← {performance.name}
+      ← {event.name}
     </a>
     <OptionsPopover {options} onChange={changeOptions} />
   </div>
@@ -170,15 +170,13 @@
         <div class="rounded-3xl border p-6 text-center">
           <h1 class="text-lg font-semibold">Nothing to play in this Play-through</h1>
           <p class="mt-1 text-sm text-zinc-500">
-            {runPieces.length === 0
-              ? 'This Performance has no Pieces yet.'
-              : 'Every Piece is skipped.'}
+            {runPieces.length === 0 ? 'This Event has no Pieces yet.' : 'Every Piece is skipped.'}
           </p>
           <Btn href={overview} variant="soft" class="mt-4">Back to the Overview</Btn>
         </div>
       {:else if run.kind === 'finished'}
         <div class="rounded-3xl border p-6 text-center">
-          <h1 class="text-lg font-semibold">That’s the end of {performance.name}</h1>
+          <h1 class="text-lg font-semibold">That’s the end of {event.name}</h1>
           <div class="mt-4 flex flex-wrap justify-center gap-2">
             <Btn
               onclick={() => {

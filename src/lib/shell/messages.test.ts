@@ -9,14 +9,14 @@ import {
   Taken,
 } from '../../backend/refusals';
 import { adminProblemMessages } from '../core/admin-problems';
-import { performanceMessages } from '../core/performances';
+import { eventMessages } from '../core/events';
 import { pieceMessages } from '../core/pieces';
 import { scoreMessages } from '../core/score-problems';
 import { trackMessages } from '../core/track-problems';
 import { voicePartChoiceMessages, voicePartEditMessages } from '../core/voice-parts';
 import {
   adminMessage,
-  performanceMessage,
+  eventMessage,
   pieceMessage,
   scoreMessage,
   trackMessage,
@@ -33,7 +33,7 @@ describe('what the screens say about a refusal', () => {
     [adminMessage, adminProblemMessages],
     [voicePartMessage, voicePartEditMessages],
     [pieceMessage, pieceMessages],
-    [performanceMessage, performanceMessages],
+    [eventMessage, eventMessages],
     [trackMessage, trackMessages],
     [scoreMessage, scoreMessages],
   ])('tells "not allowed" from "failed" and "invalid", on every screen', (messageFor, messages) => {
@@ -77,10 +77,10 @@ describe('what the screens say about a refusal', () => {
   it.each([
     [new Taken({ by: 'name' }), 'duplicate'],
     [new Taken({ by: 'already-in' }), 'already-in'],
-    [new NotFound({ what: 'Performance' }), 'gone'],
+    [new NotFound({ what: 'Event' }), 'gone'],
     [invalid('stale-list'), 'list-changed'],
-  ] as const)('reads %j about a Performance as %s', (refusal, problem) => {
-    expect(performanceMessage(refusal)).toBe(performanceMessages[problem]);
+  ] as const)('reads %j about an Event as %s', (refusal, problem) => {
+    expect(eventMessage(refusal)).toBe(eventMessages[problem]);
   });
 
   it.each([

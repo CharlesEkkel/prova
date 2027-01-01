@@ -1,4 +1,4 @@
-// Finding Pieces and Performances by what a Singer types, misspelled or not.
+// Finding Pieces and Events by what a Singer types, misspelled or not.
 
 /** `text` as searches compare it: without case, accents or apostrophes, so `noel` finds `Noël`. */
 const searchable = (text: string): string =>
@@ -88,33 +88,33 @@ const nearlyMatching = (texts: readonly string[], search: string): ((text: strin
 };
 
 type FindablePiece = { readonly title: string; readonly composer: string };
-type FindablePerformance = { readonly name: string; readonly venue: string };
+type FindableEvent = { readonly name: string; readonly venue: string };
 
 const pieceText = ({ title, composer }: FindablePiece): string => `${title} ${composer}`;
-const performanceText = ({ name, venue }: FindablePerformance): string => `${name} ${venue}`;
+const eventText = ({ name, venue }: FindableEvent): string => `${name} ${venue}`;
 
-export type Found<Performance, Piece> = {
-  readonly performances: readonly Performance[];
+export type Found<ChoirEvent, Piece> = {
+  readonly events: readonly ChoirEvent[];
   readonly pieces: readonly Piece[];
   /** Whether nothing matched as typed, so these are only close to it. */
   readonly nearly: boolean;
 };
 
 /**
- * The Performances whose name and venue, and the Pieces whose title and composer, match `search`,
+ * The Events whose name and venue, and the Pieces whose title and composer, match `search`,
  * each in the order given. Near misses are found only when nothing of either kind matches as typed.
  */
-export const find = <Performance extends FindablePerformance, Piece extends FindablePiece>(
-  among: { readonly performances: readonly Performance[]; readonly pieces: readonly Piece[] },
+export const find = <ChoirEvent extends FindableEvent, Piece extends FindablePiece>(
+  among: { readonly events: readonly ChoirEvent[]; readonly pieces: readonly Piece[] },
   search: string,
-): Found<Performance, Piece> => {
+): Found<ChoirEvent, Piece> => {
   const by = (matching: (text: string) => boolean) => ({
-    performances: among.performances.filter((one) => matching(performanceText(one))),
+    events: among.events.filter((one) => matching(eventText(one))),
     pieces: among.pieces.filter((one) => matching(pieceText(one))),
   });
   const exact = by((text) => matches(text, search));
-  if (exact.performances.length + exact.pieces.length > 0) return { ...exact, nearly: false };
-  const texts = [...among.performances.map(performanceText), ...among.pieces.map(pieceText)];
+  if (exact.events.length + exact.pieces.length > 0) return { ...exact, nearly: false };
+  const texts = [...among.events.map(eventText), ...among.pieces.map(pieceText)];
   return { ...by(nearlyMatching(texts, search)), nearly: true };
 };
 
@@ -122,4 +122,4 @@ export const find = <Performance extends FindablePerformance, Piece extends Find
 export const matchingPieces = <Piece extends FindablePiece>(
   pieces: readonly Piece[],
   search: string,
-): readonly Piece[] => find({ performances: [], pieces }, search).pieces;
+): readonly Piece[] => find({ events: [], pieces }, search).pieces;

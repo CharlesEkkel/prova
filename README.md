@@ -28,7 +28,7 @@ Then open <http://localhost:5173/dev/sign-in?email=you@example.test> to sign in 
 
 ### Sample music
 
-With `pnpm dev` running, `pnpm sample` adds six public-domain Pieces to the local choir, with Scores, Practice Tracks for each part and four Performances around today's date. They cover the cases worth trying by hand: a Piece with every kind of track, one with no Combined Track, one with a divided part and one with a Score only. It needs `ffmpeg`, which makes the MP3s from the MIDI files beside the PDFs (see `scripts/sample-choir/music`).
+With `pnpm dev` running, `pnpm sample` adds six public-domain Pieces to the local choir, with Scores, Practice Tracks for each part and four Events around today's date. They cover the cases worth trying by hand: a Piece with every kind of track, one with no Combined Track, one with a divided part and one with a Score only. It needs `ffmpeg`, which makes the MP3s from the MIDI files beside the PDFs (see `scripts/sample-choir/music`).
 
 It takes about a minute. Running it again adds only what is missing. It signs in as `librarian@example.test`, who is always an Owner of a local choir, so `/dev/sign-in?email=librarian@example.test` is also a quick way in as one.
 

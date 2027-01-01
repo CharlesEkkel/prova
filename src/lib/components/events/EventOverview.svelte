@@ -1,7 +1,7 @@
 <script lang="ts">
-  // The Performance Overview: opened by `?overview=<id>` on any page, it lists the Performance's
+  // The Event Overview: opened by `?overview=<id>` on any page, it lists the Event's
   // Pieces in running order. A Singer with `update` can drag them into a new order or remove one, and
-  // edit the Performance; one with `delete` can delete it. It holds the Play-through options, says
+  // edit the Event; one with `delete` can delete it. It holds the Play-through options, says
   // what the Singer would hear on each Piece with them, and starts a Play-through.
   import { enhance } from '$app/forms';
   import { goto } from '$app/navigation';
@@ -15,18 +15,18 @@
   import type { ChoirTimeZone } from '../../core/choir-time';
   import {
     formActions,
-    performanceActionPath,
+    eventActionPath,
     piecePath,
     playthroughPath,
     withoutOverview,
   } from '../../core/paths';
   import {
-    performanceWhenAndWhere,
-    type PerformanceAction,
-    type PerformancePiece,
-    type PerformanceWithPieces,
+    eventWhenAndWhere,
+    type EventAction,
+    type EventPiece,
+    type EventWithPieces,
     type PieceRowAction,
-  } from '../../core/performances';
+  } from '../../core/events';
   import {
     defaultPlaythroughOptions,
     overviewRowText,
@@ -37,7 +37,7 @@
     type PlaythroughOptions,
   } from '../../core/playthrough';
   import { partNamesOf } from '../../core/practice-tracks';
-  import { submitPerformanceForm, type PerformanceFormOutcome } from '../../shell/enhance';
+  import { submitEventForm, type EventFormOutcome } from '../../shell/enhance';
   import {
     getPlaythroughOptions,
     setPlaythroughOptions,
@@ -48,7 +48,7 @@
   import MajorBadge from '../ui/MajorBadge.svelte';
   import ManageMenu from '../ui/ManageMenu.svelte';
   import SwitchRow from '../ui/SwitchRow.svelte';
-  import PerformanceManageMenu from './PerformanceManageMenu.svelte';
+  import EventManageMenu from './EventManageMenu.svelte';
 
   const {
     overview,
@@ -59,10 +59,10 @@
     voicePartId,
     voiceParts,
   }: {
-    /** The Performance whose Overview is open, or null when none is. */
-    readonly overview: PerformanceWithPieces | null;
+    /** The Event whose Overview is open, or null when none is. */
+    readonly overview: EventWithPieces | null;
     readonly choirTimeZone: ChoirTimeZone;
-    readonly actions: readonly PerformanceAction[];
+    readonly actions: readonly EventAction[];
     readonly rowActions: readonly PieceRowAction[];
     /** Whether the Pieces can be dragged into a new order. */
     readonly mayChangeOrder: boolean;
@@ -82,7 +82,7 @@
   const flipDurationMs = 150;
   let reorderForm = $state<HTMLFormElement | null>(null);
   let removeForm = $state<HTMLFormElement | null>(null);
-  let removing = $state<PerformancePiece | null>(null);
+  let removing = $state<EventPiece | null>(null);
 
   // The switches start as this device left them, and every change is remembered at once. Play waits
   // for the remembered options, so it never starts with the defaults by mistake.
@@ -102,29 +102,27 @@
     resolvePlaythrough(items, voicePartId, partNamesOf(voiceParts), options),
   );
   const entryOf = $derived(
-    new Map<string, PlaythroughEntry<PerformancePiece>>(
-      entries.map((entry) => [entry.piece.id, entry]),
-    ),
+    new Map<string, PlaythroughEntry<EventPiece>>(entries.map((entry) => [entry.piece.id, entry])),
   );
   const stopCount = $derived(playCount(entries));
 
-  const onConsider = (event: CustomEvent<DndEvent<PerformancePiece>>) => {
+  const onConsider = (event: CustomEvent<DndEvent<EventPiece>>) => {
     items = event.detail.items;
   };
 
-  const onFinalize = async (event: CustomEvent<DndEvent<PerformancePiece>>) => {
+  const onFinalize = async (event: CustomEvent<DndEvent<EventPiece>>) => {
     items = event.detail.items;
     // Wait for the form's hidden fields to show the dropped order before sending them.
     await tick();
     reorderForm?.requestSubmit();
   };
 
-  const rowMenu = (piece: PerformancePiece) =>
+  const rowMenu = (piece: EventPiece) =>
     rowActions.includes('remove')
       ? [
           {
             key: 'remove',
-            label: 'Remove from this Performance',
+            label: 'Remove from this Event',
             icon: Trash,
             danger: true,
             run: async () => {
@@ -136,15 +134,13 @@
         ]
       : [];
 
-  const showProblem = (outcome: PerformanceFormOutcome) => {
+  const showProblem = (outcome: EventFormOutcome) => {
     problem = outcome.ok ? undefined : outcome.problem;
     // A refused move shows the order the server has now, which the page has just reloaded.
     if (!outcome.ok) items = overview?.pieces ?? [];
   };
 
-  const description = $derived(
-    overview === null ? '' : performanceWhenAndWhere(overview, choirTimeZone),
-  );
+  const description = $derived(overview === null ? '' : eventWhenAndWhere(overview, choirTimeZone));
 </script>
 
 <Dialog.Root
@@ -161,8 +157,8 @@
       >
         <div class="flex items-start justify-between gap-2 p-5 pb-2">
           <div class="min-w-0 flex-1">
-            <PerformanceManageMenu
-              performance={overview}
+            <EventManageMenu
+              event={overview}
               {actions}
               {choirTimeZone}
               align="first-line"
@@ -175,7 +171,7 @@
                 {#if overview.isMajor}<MajorBadge />{/if}
               </Dialog.Title>
               <Dialog.Description class="text-sm text-zinc-500">{description}</Dialog.Description>
-            </PerformanceManageMenu>
+            </EventManageMenu>
           </div>
           <Dialog.Close
             class="grid size-11 shrink-0 place-items-center rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800"
@@ -212,18 +208,18 @@
           {/if}
           {#if items.length === 0}
             <p class="py-3 text-sm text-zinc-500">
-              No Pieces yet. Add one from its menu with “Add to a Performance…”.
+              No Pieces yet. Add one from its menu with “Add to an Event…”.
             </p>
           {/if}
 
           <form
             bind:this={reorderForm}
             method="POST"
-            action={performanceActionPath(formActions.performances.reorder)}
-            {@attach enhance(submitPerformanceForm(showProblem))}
+            action={eventActionPath(formActions.events.reorder)}
+            {@attach enhance(submitEventForm(showProblem))}
             class="hidden"
           >
-            <input type="hidden" name="performance" value={overview.id} />
+            <input type="hidden" name="event" value={overview.id} />
             {#each items as piece (piece.id)}
               <input type="hidden" name="piece" value={piece.id} />
             {/each}
@@ -231,11 +227,11 @@
           <form
             bind:this={removeForm}
             method="POST"
-            action={performanceActionPath(formActions.performances.removePiece)}
-            {@attach enhance(submitPerformanceForm(showProblem))}
+            action={eventActionPath(formActions.events.removePiece)}
+            {@attach enhance(submitEventForm(showProblem))}
             class="hidden"
           >
-            <input type="hidden" name="performance" value={overview.id} />
+            <input type="hidden" name="event" value={overview.id} />
             <input type="hidden" name="piece" value={removing?.id ?? ''} />
           </form>
 

@@ -53,22 +53,22 @@ describe('find', () => {
   const carols = { name: 'Carols by Candlelight', venue: 'Town Hall' };
   const spring = { name: 'Spring Concert', venue: '' };
   const gala = { name: 'Gala', venue: 'City Hall' };
-  const performances = [carols, spring, gala];
+  const events = [carols, spring, gala];
   const string = { title: 'String of Pearls', composer: 'Anon' };
 
-  it('finds Performances by name or venue, keeping their order', () => {
-    expect(find({ performances, pieces }, 'hall')).toEqual({
-      performances: [carols, gala],
+  it('finds Events by name or venue, keeping their order', () => {
+    expect(find({ events, pieces }, 'hall')).toEqual({
+      events: [carols, gala],
       pieces: [],
       nearly: false,
     });
   });
 
   it('leaves near misses out while anything of either kind matches as typed', () => {
-    const among = { performances, pieces: [string] };
+    const among = { events, pieces: [string] };
 
-    expect(find(among, 'spring')).toEqual({ performances: [spring], pieces: [], nearly: false });
-    expect(find(among, 'sprinf')).toEqual({ performances: [spring], pieces: [], nearly: true });
-    expect(find(among, 'candelight')).toMatchObject({ performances: [carols], nearly: true });
+    expect(find(among, 'spring')).toEqual({ events: [spring], pieces: [], nearly: false });
+    expect(find(among, 'sprinf')).toEqual({ events: [spring], pieces: [], nearly: true });
+    expect(find(among, 'candelight')).toMatchObject({ events: [carols], nearly: true });
   });
 });

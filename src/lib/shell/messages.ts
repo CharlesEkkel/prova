@@ -2,7 +2,7 @@
 // message; until then it stays what the backend raised. The wording itself is in the core.
 import type { Refusal } from '../../backend/refusals';
 import { adminProblemMessages, type AdminProblem } from '../core/admin-problems';
-import { performanceMessages, type PerformanceProblem } from '../core/performances';
+import { eventMessages, type EventProblem } from '../core/events';
 import { pieceMessages, type PieceProblem } from '../core/pieces';
 import { scoreMessages, type ScoreProblem } from '../core/score-problems';
 import { trackMessages, type TrackProblem } from '../core/track-problems';
@@ -67,13 +67,13 @@ const pieceProblemOf = ({ _tag }: Refusal): PieceProblem => {
 export const pieceMessage: MessageFor = (refusal) =>
   pieceMessages[commonProblem(refusal) ?? pieceProblemOf(refusal)];
 
-const performanceProblemOf = (refusal: Refusal): PerformanceProblem => {
+const eventProblemOf = (refusal: Refusal): EventProblem => {
   if (refusal._tag === 'Taken') return refusal.by === 'already-in' ? 'already-in' : 'duplicate';
   if (refusal._tag === 'NotFound') return 'gone';
   return refusal._tag === 'Invalid' && refusal.rule === 'stale-list' ? 'list-changed' : 'invalid';
 };
-export const performanceMessage: MessageFor = (refusal) =>
-  performanceMessages[commonProblem(refusal) ?? performanceProblemOf(refusal)];
+export const eventMessage: MessageFor = (refusal) =>
+  eventMessages[commonProblem(refusal) ?? eventProblemOf(refusal)];
 
 const trackProblemOf = (refusal: Refusal): TrackProblem => {
   // A Voice Part can go while the dialog is open; the track itself was never there to be gone.

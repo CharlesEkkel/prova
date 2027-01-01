@@ -1,6 +1,6 @@
 // Every page address in Prova, and every way of building one. Components, routes and the gate take
 // their paths from here and never write one out, so renaming or moving a page is one edit.
-import type { PerformanceId } from './performances';
+import type { EventId } from './events';
 import type { PieceId } from './pieces';
 import type { PlaythroughOptions } from './playthrough';
 import type { TrackId, TrackKind } from './practice-tracks';
@@ -23,8 +23,8 @@ export const paths = {
   adminRoles: '/admin/roles',
   adminVoiceParts: '/admin/voice-parts',
   adminAppearance: '/admin/appearance',
-  /** Holds the Performance form actions, which the shell's dialogs post to from any page. Not a page. */
-  performances: '/performances',
+  /** Holds the Event form actions, which the shell's dialogs post to from any page. Not a page. */
+  events: '/events',
 } as const;
 
 /** Reachable at every stage of sign-in: the manifest, Invite Links and the built assets. */
@@ -38,7 +38,7 @@ export const pdfjsWasmPath = `${pdfjsPrefix}wasm/`;
 export const nextParam = 'next';
 /** The query parameter that carries why sign-in did not finish. */
 export const signInErrorParam = 'error';
-/** The query parameter that opens a Performance's Overview on whatever page it is added to. */
+/** The query parameter that opens an Event's Overview on whatever page it is added to. */
 export const overviewParam = 'overview';
 
 /** The query parameters that carry a Play-through's options: `1` for on, anything else off. */
@@ -59,7 +59,7 @@ export const formActions = {
     delete: 'scoreDelete',
   },
   appearance: { set: 'set', reset: 'reset', timeZone: 'timeZone', majorBanner: 'majorBanner' },
-  performances: {
+  events: {
     create: 'create',
     update: 'update',
     mark: 'mark',
@@ -73,10 +73,10 @@ export const formActions = {
 /** The address of a named form action on the current page. */
 export const actionPath = (name: string): string => `?/${name}`;
 
-/** The address of a Performance form action, which works from any page. */
-export const performanceActionPath = (
-  name: (typeof formActions.performances)[keyof typeof formActions.performances],
-): string => `${paths.performances}?/${name}`;
+/** The address of an Event form action, which works from any page. */
+export const eventActionPath = (
+  name: (typeof formActions.events)[keyof typeof formActions.events],
+): string => `${paths.events}?/${name}`;
 
 /** `path` (which may already have a query), carrying `next` along unless that is just home. */
 export const pathWithNext = (path: string, next: SafePath): string => {
@@ -89,12 +89,12 @@ export const pathWithNext = (path: string, next: SafePath): string => {
 export const signInErrorPath = (problem: string, headedFor: SafePath): string =>
   pathWithNext(`${paths.signIn}?${signInErrorParam}=${problem}`, headedFor);
 
-/** A link that opens a Performance's Overview on the current page. */
-export const overviewLink = (id: PerformanceId): string =>
+/** A link that opens an Event's Overview on the current page. */
+export const overviewLink = (id: EventId): string =>
   `?${new URLSearchParams({ [overviewParam]: id }).toString()}`;
 
-/** A Performance's Overview opened on Home, for a page with no Overview of its own to return to. */
-export const homeOverviewPath = (id: PerformanceId): string => `${paths.home}${overviewLink(id)}`;
+/** An Event's Overview opened on Home, for a page with no Overview of its own to return to. */
+export const homeOverviewPath = (id: EventId): string => `${paths.home}${overviewLink(id)}`;
 
 /** The current page's address with its Overview closed: the rest of the query and the hash kept. */
 export const withoutOverview = (
@@ -106,12 +106,12 @@ export const withoutOverview = (
   return `${url.pathname}${search === '' ? '' : `?${search}`}${url.hash}`;
 };
 
-/** The Play-through of a Performance, from its first Piece, with these options. */
+/** The Play-through of an Event, from its first Piece, with these options. */
 export const playthroughPath = (
-  id: PerformanceId,
+  id: EventId,
   { skipEmpty, preferVoicePart }: PlaythroughOptions,
 ): string =>
-  `${paths.performances}/${id}/play?${new URLSearchParams({
+  `${paths.events}/${id}/play?${new URLSearchParams({
     [skipEmptyParam]: skipEmpty ? '1' : '0',
     [preferVoicePartParam]: preferVoicePart ? '1' : '0',
   }).toString()}`;

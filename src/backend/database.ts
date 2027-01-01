@@ -3,12 +3,14 @@ import { Effect, Schema } from 'effect';
 import { Migrator, SqlClient, type Statement } from 'effect/sql';
 import { initial } from './migrations/0001_initial';
 import { majorBanner } from './migrations/0002_major_banner';
+import { events } from './migrations/0003_events';
 import { setOwnerEmails } from './owners';
 
-const migrations = Migrator.fromRecord({
+export const migrations = {
   '0001_initial': initial,
   '0002_major_banner': majorBanner,
-});
+  '0003_events': events,
+};
 
 /**
  * Brings the database up to date: runs the migrations it has not had, then sets the owner emails
@@ -17,7 +19,7 @@ const migrations = Migrator.fromRecord({
 export const prepareDatabase = (ownerEmails: readonly string[] | null) =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
-    yield* Migrator.make({})({ loader: migrations });
+    yield* Migrator.make({})({ loader: Migrator.fromRecord(migrations) });
     if (ownerEmails !== null) yield* sql.withTransaction(setOwnerEmails(ownerEmails));
   });
 

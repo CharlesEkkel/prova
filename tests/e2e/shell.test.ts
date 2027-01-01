@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { addPerformance, removePerformancesNamed } from './choir';
+import { addEvent, removeEventsNamed } from './choir';
 import {
   chooseVoicePart,
   isDesktopLayout,
@@ -29,13 +29,13 @@ test.describe('the app shell', () => {
     }
   });
 
-  test('shows the Singer and their part in the user menu, and Performances', async ({
+  test('shows the Singer and their part in the user menu, and Events', async ({
     page,
     context,
   }) => {
     // The database is shared, so the sidebar cannot be expected to be empty: it lists this one.
     const name = `Shell ${randomUUID().slice(0, 8)}`;
-    const id = await addPerformance(name);
+    const id = await addEvent(name);
     try {
       await signInAsApprovedSinger(context);
       await page.goto('/');
@@ -44,12 +44,12 @@ test.describe('the app shell', () => {
       const nav = await openNavigation(page);
 
       await expect(nav.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
-      await expect(nav.getByRole('button', { name: 'Performances' })).toBeVisible();
+      await expect(nav.getByRole('button', { name: 'Events' })).toBeVisible();
       await expect(nav.getByRole('link', { name })).toHaveAttribute('href', `?overview=${id}`);
       const menu = page.getByRole('button', { name: /^User menu for Test Singer/ });
       await expect(menu).toContainText('Alto');
     } finally {
-      await removePerformancesNamed([name]);
+      await removeEventsNamed([name]);
     }
   });
 

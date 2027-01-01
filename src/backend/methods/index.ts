@@ -1,7 +1,7 @@
 // Every method the backend has. A method's `access` is who may call it; tests/backend/access.test.ts
 // lists the few that need no Permission, and fails when another one appears.
 import { fileMethods } from './files';
-import { performanceMethods } from './performances';
+import { eventMethods } from './events';
 import { pieceMethods } from './pieces';
 import { practiceTrackMethods } from './practice-tracks';
 import { roleMethods } from './roles';
@@ -19,7 +19,7 @@ export const methods = {
   ...pieceMethods,
   ...practiceTrackMethods,
   ...scoreMethods,
-  ...performanceMethods,
+  ...eventMethods,
 };
 export type Methods = typeof methods;
 

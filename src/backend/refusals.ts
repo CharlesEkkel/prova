@@ -21,7 +21,7 @@ const things = [
   'Piece',
   'Practice Track',
   'Score',
-  'Performance',
+  'Event',
 ] as const;
 export type Thing = (typeof things)[number];
 

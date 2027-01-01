@@ -21,14 +21,14 @@ const EntryRow = Schema.Struct({
   notes: Schema.String,
   practiceTracks: Count,
   scores: Count,
-  performances: Count,
+  events: Count,
 });
 
 /** Every Piece with how much depends on it, as a query to narrow. */
 const entries = (sql: SqlClient.SqlClient) => sql`select id, title, composer, notes,
     (select count(*) from practice_tracks where piece_id = pieces.id) as "practiceTracks",
     (select count(*) from scores where piece_id = pieces.id) as "scores",
-    (select count(*) from performance_pieces where piece_id = pieces.id) as "performances"
+    (select count(*) from event_pieces where piece_id = pieces.id) as "events"
   from pieces`;
 
 export const requirePiece = (id: string) =>
@@ -117,7 +117,7 @@ const updatePiece = method({
     }),
 });
 
-/** Deletes a Piece with its tracks, Scores and places in Performances, and answers with the files left to remove. */
+/** Deletes a Piece with its tracks, Scores and places in Events, and answers with the files left to remove. */
 const deletePiece = method({
   access: 'delete',
   input: Schema.Struct({ id: PieceIdSchema }),
