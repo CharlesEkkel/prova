@@ -1,0 +1,51 @@
+// The site settings: choices for the whole choir. Everyone may read them, even before signing in,
+// because the Colour Theme is on every page.
+import { Effect, Schema } from 'effect';
+import { SqlClient } from 'effect/sql';
+import { choirTimeZoneOf } from '../../lib/core/choir-time';
+import { colourThemes } from '../../lib/core/colour-theme';
+import { rowAs } from '../database';
+import { Nothing } from '../inputs';
+import { method } from '../method';
+import { Invalid } from '../refusals';
+
+const Theme = Schema.Literals(colourThemes);
+
+const siteSettings = method({
+  access: 'anyone',
+  input: Nothing,
+  run: () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      const row = yield* rowAs(
+        Schema.Struct({ colourTheme: Theme, choirTimeZone: Schema.String }),
+        sql`select colour_theme as "colourTheme", choir_time_zone as "choirTimeZone" from site_settings`,
+      );
+      return row ?? (yield* Effect.die('the site settings row is missing'));
+    }),
+});
+
+/** Sets the Colour Theme everyone sees. */
+const setColourTheme = method({
+  access: 'manage-users',
+  input: Schema.Struct({ colourTheme: Theme }),
+  run: ({ colourTheme }) =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* sql`update site_settings set colour_theme = ${colourTheme}`;
+    }),
+});
+
+/** Sets the Choir Time Zone. No stored time changes: see ADR 0004. */
+const setChoirTimeZone = method({
+  access: 'manage-users',
+  input: Schema.Struct({ choirTimeZone: Schema.String }),
+  run: ({ choirTimeZone }) =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      if (choirTimeZoneOf(choirTimeZone) === null) return yield* new Invalid({ rule: 'time-zone' });
+      yield* sql`update site_settings set choir_time_zone = ${choirTimeZone}`;
+    }),
+});
+
+export const siteSettingMethods = { siteSettings, setColourTheme, setChoirTimeZone };

@@ -1,0 +1,18 @@
+{
+  // The backend's own Worker. The app's Worker is configured in cloudflare.config.ts at the root.
+  // Deploying both, and the bucket, arrives with #27.
+  "$schema": "../../../../node_modules/wrangler/config-schema.json",
+  "name": "prova-backend",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  // No public address: only the app's Worker calls it, through a service binding.
+  "workers_dev": false,
+  "preview_urls": false,
+  "durable_objects": { "bindings": [{ "name": "CHOIR", "class_name": "ChoirDatabase" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChoirDatabase"] }],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "prova-files" }],
+  // OWNER_EMAILS is not here because this repository is public: it is set as a secret.
+  "vars": {
+    "LOCATION_HINT": "oc",
+  },
+}

@@ -15,11 +15,12 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && tsc --noEmit -p tsconfig.json",
+    "typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && tsc --noEmit -p tsconfig.json && tsc -p src/backend/hosts/cloudflare && tsc -p tests/workerd",
     "test:resolver": "vitest run --project resolver",
+    "test:backend": "vitest run --project backend --project workerd",
     "test:contract": "vitest run --project contract && vitest run --project contract-exclusive",
     "test:e2e": "playwright test",
-    "test": "pnpm test:resolver && pnpm test:contract && pnpm test:e2e",
+    "test": "pnpm test:resolver && pnpm test:backend && pnpm test:contract && pnpm test:e2e",
     "supabase:start": "supabase start",
     "supabase:stop": "supabase stop",
     "supabase:reset": "supabase db reset",
@@ -37,17 +38,22 @@
     ]
   },
   "dependencies": {
+    "@effect/sql-sqlite-do": "^4.2.2",
     "@lucide/svelte": "^1.96.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.117.2",
     "@sveltejs/kit": "^3.7.0",
     "bits-ui": "^2.24.3",
+    "devalue": "^6.0.4",
     "effect": "^4.2.2",
     "pdfjs-dist": "^6.5.438",
     "svelte": "^5.63.0",
     "svelte-dnd-action": "^0.9.82"
   },
   "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "@effect/sql-sqlite-node": "^4.2.2",
     "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
@@ -70,6 +76,7 @@
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.77.0",
     "vite": "^8.4.6",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
   }
 }

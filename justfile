@@ -73,6 +73,10 @@ fix:
 test-resolver:
     pnpm test:resolver
 
+# The new backend's tests: its rules on Node, and its Cloudflare host in Cloudflare's local runtime. No services needed.
+test-backend:
+    pnpm test:backend
+
 # Backend contract tests against the local Supabase stack (starts it if needed).
 test-contract: db-up
     #!/usr/bin/env bash
@@ -84,8 +88,8 @@ test-contract: db-up
 test-e2e: db-up env
     pnpm test:e2e
 
-# All three test seams.
-test: test-resolver test-contract test-e2e
+# Every test seam.
+test: test-resolver test-backend test-contract test-e2e
 
 audit:
     pnpm audit --prod --audit-level=high

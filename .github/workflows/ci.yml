@@ -53,6 +53,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The new backend, which needs no Docker, first.
+      - run: pnpm test:backend
       - run: pnpm supabase:start
       - name: Run contract tests against local Supabase
         run: |

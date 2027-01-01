@@ -15,8 +15,10 @@ export type SingerSummary = {
 export const mayOpenAdmin = (held: readonly Permission[]): boolean => held.includes('manage-users');
 
 /** Anything that grants, revokes or touches manage-users needs manage-admins as well. */
-const mayTouch = (held: readonly Permission[], permissions: readonly Permission[]): boolean =>
-  !permissions.includes('manage-users') || held.includes('manage-admins');
+export const mayTouch = (
+  held: readonly Permission[],
+  permissions: readonly Permission[],
+): boolean => !permissions.includes('manage-users') || held.includes('manage-admins');
 
 /** Whether the Role can be edited or deleted: built-in Roles are locked. */
 export const canChangeRole = (held: readonly Permission[], role: RoleSummary): boolean =>
