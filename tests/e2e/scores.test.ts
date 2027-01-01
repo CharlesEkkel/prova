@@ -295,6 +295,9 @@ test.describe('the full-screen viewer', () => {
     await signInAsApprovedSinger(context);
     await openPiece(page, piece.id);
     await page.getByRole('button', { name: 'Start' }).click();
+    // Play also shows for a moment before the audio begins, so it means the song has ended only once
+    // the position has moved.
+    await expect(page.getByTestId('position')).toHaveText('0:01', { timeout: 15_000 });
     await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible({
       timeout: 15_000,
     });
