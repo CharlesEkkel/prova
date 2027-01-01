@@ -159,13 +159,14 @@ export const addPerformance = async (
   pieces: readonly PieceId[] = [],
   startsAt = '2030-06-01T18:00:00Z',
   endsAt = '2030-06-01T20:00:00Z',
+  venue = '',
 ): Promise<string> =>
   valueOf(
     (await owner()).call('addPerformance', {
       name,
       startsAt: new Date(startsAt),
       endsAt: new Date(endsAt),
-      venue: '',
+      venue,
       isMajor: false,
       pieces,
     }),

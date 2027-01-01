@@ -1,12 +1,13 @@
 <script lang="ts">
   import { onMount, type Snippet } from 'svelte';
   import { Dialog } from 'bits-ui';
-  import { Menu, X } from '@lucide/svelte';
+  import { Menu, Search, X } from '@lucide/svelte';
   import { afterNavigate } from '$app/navigation';
   import { displayMode } from '../../lib/components/display-mode.svelte';
   import Btn from '../../lib/components/ui/Btn.svelte';
   import Logo from '../../lib/components/ui/Logo.svelte';
   import DisplayModeToggle from '../../lib/components/shell/DisplayModeToggle.svelte';
+  import SearchPalette from '../../lib/components/shell/SearchPalette.svelte';
   import SidebarNav from '../../lib/components/shell/SidebarNav.svelte';
   import PerformanceFormDialog from '../../lib/components/performances/PerformanceFormDialog.svelte';
   import PerformanceOverview from '../../lib/components/performances/PerformanceOverview.svelte';
@@ -19,6 +20,11 @@
   const newPerformance = () => {
     drawerOpen = false;
     creatingPerformance = true;
+  };
+  let searching = $state(false);
+  const openSearch = () => {
+    drawerOpen = false;
+    searching = true;
   };
   let sidebar = $state<HTMLElement | null>(null);
 
@@ -37,9 +43,10 @@
     };
   });
 
-  // A followed link closes the drawer.
+  // A followed link closes the drawer and the search.
   afterNavigate(() => {
     drawerOpen = false;
+    searching = false;
   });
 
   onMount(() => {
@@ -57,7 +64,7 @@
     bind:this={sidebar}
     class="hidden w-64 shrink-0 border-r bg-zinc-100/60 lg:block dark:bg-zinc-900/40"
   >
-    <SidebarNav shell={data} onNewPerformance={newPerformance} />
+    <SidebarNav shell={data} onNewPerformance={newPerformance} onSearch={openSearch} />
   </aside>
 
   <div class="flex min-w-0 flex-1 flex-col">
@@ -80,7 +87,9 @@
         <span class="font-semibold tracking-tight">Prova</span>
       </div>
       <DisplayModeToggle compact />
-      <!-- The Search button is added by #33. -->
+      <Btn variant="ghost" size="icon" aria-label="Search" onclick={openSearch}>
+        <Search size={20} />
+      </Btn>
     </header>
 
     <main class="min-h-0 flex-1 overflow-y-auto">{@render children()}</main>
@@ -100,10 +109,20 @@
           <Btn variant="ghost" size="icon" {...props}><X size={20} /></Btn>
         {/snippet}
       </Dialog.Close>
-      <SidebarNav shell={data} onNewPerformance={newPerformance} />
+      <SidebarNav shell={data} onNewPerformance={newPerformance} onSearch={openSearch} />
     </Dialog.Content>
   </Dialog.Portal>
 </Dialog.Root>
+
+<SearchPalette
+  open={searching}
+  onOpenChange={(open) => {
+    searching = open;
+    if (open) drawerOpen = false;
+  }}
+  performances={data.performances}
+  pieces={data.repertoire}
+/>
 
 <PerformanceFormDialog
   open={creatingPerformance}

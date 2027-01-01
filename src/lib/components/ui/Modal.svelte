@@ -33,7 +33,9 @@
 >
   <Dialogish.Portal>
     <Dialogish.Overlay class="fixed inset-0 z-[60] bg-black/40 backdrop-blur-sm" />
+    <!-- `data-modal` keeps global search from opening over it. -->
     <Dialogish.Content
+      data-modal
       class="fixed inset-x-0 bottom-0 z-[60] flex max-h-[92dvh] flex-col rounded-t-3xl bg-white shadow-2xl outline-none sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:w-full sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl dark:bg-zinc-900"
     >
       <div class="p-5 pb-2">

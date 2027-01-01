@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { choirTimeZoneOf, type ChoirTimeZone } from './choir-time';
 import {
   mayChangeRunningOrder,
-  matchingPieces,
   toggleTicked,
   mayCreatePerformance,
   performanceActionsFor,
@@ -46,6 +45,7 @@ const performance = (
   startsAt: at(startsAt),
   endsAt: at(endsAt),
   isMajor,
+  venue: '',
 });
 
 describe('sidebarPerformances', () => {
@@ -248,15 +248,6 @@ describe('addToPerformanceChoices', () => {
 });
 
 describe('choosing first Pieces', () => {
-  const ave = { title: 'Ave Verum', composer: 'Mozart' };
-  const gloria = { title: 'Gloria', composer: 'Vivaldi' };
-
-  it('finds Pieces by title or composer, ignoring case and outer spaces', () => {
-    expect(matchingPieces([ave, gloria], '  mozart ')).toEqual([ave]);
-    expect(matchingPieces([ave, gloria], 'GLO')).toEqual([gloria]);
-    expect(matchingPieces([ave, gloria], '')).toEqual([ave, gloria]);
-  });
-
   it('keeps the Pieces in the order they were ticked, and drops one unticked', () => {
     const ticked = toggleTicked(toggleTicked(toggleTicked([], 'b', true), 'a', true), 'c', true);
 
