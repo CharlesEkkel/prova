@@ -117,6 +117,8 @@ test.describe('with manage-users', () => {
     await page.keyboard.press('Escape');
 
     await page.goto('/admin/roles');
+    // Interacting before the page has hydrated loses the click.
+    await page.waitForLoadState('networkidle');
     await page.getByRole('button', { name: 'New Role' }).click();
     await expect(page.getByRole('checkbox', { name: /^Manage users/ })).toBeDisabled();
   });
@@ -146,6 +148,8 @@ test.describe('with manage-users', () => {
     const name = `Chorus ${Date.now().toString()}`;
 
     await page.goto('/admin/roles');
+    // Interacting before the page has hydrated loses the click.
+    await page.waitForLoadState('networkidle');
     await page.getByRole('button', { name: 'New Role' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('button', { name: 'Create Role' })).toBeDisabled();
