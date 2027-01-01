@@ -156,11 +156,12 @@ export default defineConfig(
     },
   },
   {
-    // Immutability is relaxed in the shell, in components ($state) and in tests.
+    // Immutability is relaxed in the shell, in components ($state), in scripts and in tests.
     files: [
       ...shellFiles,
       ...backendFiles,
       ...testFiles,
+      'scripts/**/*.ts',
       '**/*.svelte',
       '**/*.svelte.ts',
       '*.config.*',

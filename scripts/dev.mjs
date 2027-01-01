@@ -5,8 +5,8 @@ import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseEnv } from 'node:util';
+import { backendPort as port, librarianEmail } from './local-choir.mjs';
 
-const port = '8788';
 // Neither server finds this file by itself: each looks beside a configuration file of its own.
 const settings = existsSync('.dev.vars') ? parseEnv(readFileSync('.dev.vars', 'utf8')) : {};
 const env = {
@@ -17,8 +17,10 @@ const env = {
   PROVA_DEV_BACKEND: `http://localhost:${port}`,
 };
 
+// The librarian is always an Owner here, so `pnpm sample` can add to the choir.
+const backendEnv = { ...env, OWNER_EMAILS: `${env.OWNER_EMAILS ?? ''} ${librarianEmail}` };
 const backendSettings = ['OWNER_EMAILS', 'UPLOAD_LIMIT_MIB', 'SCORE_UPLOAD_LIMIT_MIB'].flatMap(
-  (name) => (env[name] === undefined ? [] : ['--var', `${name}:${env[name]}`]),
+  (name) => (backendEnv[name] === undefined ? [] : ['--var', `${name}:${backendEnv[name]}`]),
 );
 
 const start = (command, args) =>
