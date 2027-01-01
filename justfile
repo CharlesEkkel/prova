@@ -16,6 +16,10 @@ setup:
 dev:
     pnpm dev
 
+# Add sample Pieces, tracks, Scores and Performances to the local choir. Needs `just dev` running, and ffmpeg.
+sample:
+    pnpm sample
+
 # Empty the local choir: its database, its files and every session. Stop `just dev` first.
 db-reset:
     rm -rf .cloudflare/backend

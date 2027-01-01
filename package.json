@@ -10,6 +10,7 @@
   "scripts": {
     "postinstall": "svelte-kit sync && node scripts/copy-pdfjs-wasm.mjs",
     "dev": "node scripts/dev.mjs",
+    "sample": "node scripts/sample-choir.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint .",

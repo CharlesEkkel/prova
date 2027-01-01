@@ -8,6 +8,6 @@
     "checkJs": true,
     "skipLibCheck": true
   },
-  "include": ["src", "tests", "scripts/*.ts", "*.config.ts", "*.config.js"],
+  "include": ["src", "tests", "scripts/**/*.ts", "*.config.ts", "*.config.js"],
   "exclude": ["src/backend/hosts/cloudflare", "tests/workerd"]
 }
