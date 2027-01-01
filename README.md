@@ -101,11 +101,59 @@ Playwright builds the app, serves it with `vite preview` beside a backend that s
 
 `pnpm lint`, `pnpm format:check` and `pnpm typecheck` (`svelte-check` and `tsc`). A pre-commit hook runs lint and Prettier on staged files. `pnpm bundle-size` reports the built client bundle size (CI prints it in the job summary).
 
-## Deployment notes
+## Deployment
 
-The app is built with `adapter-cloudflare` for Cloudflare Workers. `cloudflare.config.ts` names the Worker, and `pnpm build` writes it to `.cloudflare/output`. `pnpm preview` runs that build in Cloudflare's local runtime, which is what the Playwright tests use.
+Prova runs on Cloudflare as two Workers: the app, and the backend (`src/backend`), which the app calls and nothing else can reach. Other hosts can be added later: see `docs/adr/0005-sqlite-backend-on-cloudflare-behind-portable-hosts.md`.
 
-The backend (`src/backend`) is a second Worker, which the app's Worker calls and nothing else can reach. It is written so that other hosts can be added later: see `docs/adr/0005-sqlite-backend-on-cloudflare-behind-portable-hosts.md`. Deploy the backend first. Its Worker is configured in `src/backend/hosts/cloudflare/wrangler.jsonc`:
+Nothing is deployed without approval. After a push to `main`, once all the checks have passed, the run stops and waits for the approver, who gets a notification from GitHub: open the run and choose **Review deployments**. That deploys the backend. The run then waits again before deploying the app. The app may need what is new in the backend, so approve both, or reject the first.
+
+Only the newest commit on `main` can be deployed: approving an older run fails and says so. To go back to an earlier version, revert on `main`. A run left unapproved for 30 days fails.
+
+The two jobs are in `.github/workflows/ci.yml`, and run `scripts/deploy.ts`. Until the steps below are done they are skipped. Afterwards, a missing setting fails the first before anything is uploaded.
+
+| What                                                                       | Made by                                     |
+| -------------------------------------------------------------------------- | ------------------------------------------- |
+| The R2 bucket, and GitHub's `production` environment and its two variables | Terraform, in `infra/`, run by hand         |
+| Both Workers, the database, and the domain's DNS record and certificate    | The deployment                              |
+| The API token, the Google client and the four secrets                      | You. Terraform would keep them in its state |
+
+### Setting it up, once
+
+You need [Terraform](https://developer.hashicorp.com/terraform/install) 1.10 or newer, and `gh` signed in as someone who administers the repository.
+
+1. **Check the location.** The database and files are created in Oceania (`oc`), and **cannot be moved afterwards**. For a choir elsewhere, change `LOCATION_HINT` in `src/backend/hosts/cloudflare/wrangler.jsonc` and set `location` in step 5.
+2. **Cloudflare.** Create an account and add the domain to it, so that its DNS is on Cloudflare. The address the app will use must not have a CNAME record already.
+3. **R2.** In the dashboard, open R2 and go through its checkout. It asks for a payment card even for the free allowance, and happens only once.
+4. **API token.** Under **My Profile → API Tokens**, create one from the **Edit Cloudflare Workers** template, limited to this account and this domain.
+5. **Terraform.** Copy `infra/terraform.tfvars.example` to `infra/terraform.tfvars`, fill in the account ID and the address, and then, in bash or zsh:
+
+   ```sh
+   read -rs CLOUDFLARE_API_TOKEN && export CLOUDFLARE_API_TOKEN   # paste the token; it is not shown
+   terraform -chdir=infra init
+   terraform -chdir=infra apply                                   # shows what it will do, and asks
+   ```
+
+   In fish, the first line is `read -sx CLOUDFLARE_API_TOKEN`.
+
+6. **Google.** Add `https://<address>/auth/callback` to the client's redirect URIs and publish the Google app (see [Sign-in with Google](#sign-in-with-google)).
+7. **Secrets.** Each command asks for its value. They belong to the `production` environment, which only `main` can use:
+
+   ```sh
+   gh secret set CLOUDFLARE_API_TOKEN --env production
+   gh secret set OWNER_EMAILS --env production
+   gh secret set GOOGLE_CLIENT_ID --env production
+   gh secret set GOOGLE_CLIENT_SECRET --env production
+   ```
+
+8. **Deploy.** `gh workflow run CI --ref main`, then approve the backend and the app in turn as above. The first time, the certificate can take a few minutes.
+
+The database creates its own tables, the default Voice Parts and the Forest theme on the first visit. Sign in as an Owner, and try playing a track, opening a Score, and the restore below.
+
+To change a secret, such as the Owners, set it again and repeat step 8. Terraform keeps what it made in `infra/terraform.tfstate`, which git ignores. It holds no secret. If it is lost, use `terraform import` before applying again. Terraform refuses to delete the bucket, as there is no other copy of the files.
+
+### Settings
+
+`cloudflare.config.ts` configures the app's Worker, and `pnpm build` writes it to `.cloudflare/output`. `src/backend/hosts/cloudflare/wrangler.jsonc` configures the backend's:
 
 | Setting                  | What it does                                                                                                                              |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -114,7 +162,9 @@ The backend (`src/backend`) is a second Worker, which the app's Worker calls and
 | `UPLOAD_LIMIT_MIB`       | The largest Practice Track, 10 by default.                                                                                                |
 | `SCORE_UPLOAD_LIMIT_MIB` | The largest Score, 20 by default.                                                                                                         |
 
-The app's Worker, in `cloudflare.config.ts`, needs the secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+The app's Worker, in `cloudflare.config.ts`, needs the secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. `APP_DOMAIN` is the address it is served at, and the only one: neither Worker has a `workers.dev` address.
+
+`pnpm preview` runs the built app in Cloudflare's local runtime, as the Playwright tests do. `pnpm deploy:check`, after a build, checks that both Workers could be uploaded, and needs no account.
 
 ### What the free plans allow
 
@@ -126,7 +176,7 @@ As of December 2026 ([Workers](https://developers.cloudflare.com/workers/platfor
 | Durable Objects (the database) | 100,000 requests, 13,000 GB-s, 5 million rows read and 100,000 rows written a day; 5 GB stored       |
 | R2 (audio and Scores)          | 10 GB stored, 1 million writes and lists and 10 million reads a month; downloads themselves are free |
 
-Past the daily rows, the database does not start until the limits reset. The 10 ms of CPU is the one to watch, because the app renders pages on the server.
+Past the daily rows, the database does not start until the limits reset. The 10 ms of CPU is the one to watch, because the app renders pages on the server. Measured on a laptop in January 2027, with 175 Pieces, most pages took 6 to 12 ms once warm and two to three times that when not, and an Owner's Repertoire took about 75 ms. So expect to need the Workers paid plan. The deployment's own figures are in the dashboard, under each Worker's metrics and logs (`cpuTimeMs`).
 
 ### Restoring the database
 
@@ -152,4 +202,4 @@ CI cannot enable this itself. In GitHub, under Settings → Branches, protect `m
 - `Backend contract tests`
 - `Playwright (phone and desktop)`
 
-Deployment, once it is set up, should start only after these pass on `main`. There is no deploy configuration yet.
+The deployments wait for the same four on `main`, and then for approval.

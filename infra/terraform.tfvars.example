@@ -1,0 +1,3 @@
+# Copy to terraform.tfvars, which git ignores.
+cloudflare_account_id = ""
+app_domain            = ""

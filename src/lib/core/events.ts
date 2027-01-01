@@ -3,6 +3,7 @@
 import type { DialogCopy } from './admin-dialogs';
 import {
   choirTimeOf,
+  formatterFor,
   instantOfChoirTime,
   localDateTimeOf,
   weeksAfter,
@@ -254,15 +255,16 @@ export const weeklyTimes = (
   );
 };
 
+const dayFormatter = formatterFor({
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+
 /** The day a moment falls on in the Choir Time Zone, such as `Sun 11 Oct 2026`. */
 export const dayIn = (moment: Date, zone: ChoirTimeZone): string => {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: zone,
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).formatToParts(moment);
+  const parts = dayFormatter(zone).formatToParts(moment);
   const part = (type: Intl.DateTimeFormatPartTypes): string =>
     parts.find((candidate) => candidate.type === type)?.value ?? '';
   return `${part('weekday')} ${part('day')} ${part('month')} ${part('year')}`;
