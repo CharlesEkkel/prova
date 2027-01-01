@@ -1,13 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { serviceClient } from '../contract/support';
+import { addPiece, removePiecesTitled } from './choir';
 import { openNavigation, signInAsApprovedSinger, signInAsSingerWith } from './support';
 
 const unique = (): string => randomUUID().slice(0, 8);
-
-const removePiecesTitled = async (titles: readonly string[]): Promise<void> => {
-  await serviceClient().from('pieces').delete().in('title', titles);
-};
 
 const openRepertoire = async (page: Page): Promise<void> => {
   await page.goto('/repertoire');
@@ -25,9 +21,7 @@ test.describe('the Repertoire', () => {
     const suffix = unique();
     const titles = [`Zzz ${suffix}`, `Aaa ${suffix}`];
     try {
-      await serviceClient()
-        .from('pieces')
-        .insert(titles.map((title) => ({ title, composer: 'Composer' })));
+      for (const title of titles) await addPiece(title, 'Composer');
       await signInAsApprovedSinger(context);
       await page.goto('/');
       await page.waitForLoadState('networkidle');
@@ -51,7 +45,7 @@ test.describe('the Repertoire', () => {
   }) => {
     const title = `Readonly ${unique()}`;
     try {
-      await serviceClient().from('pieces').insert({ title, composer: 'Anon' });
+      await addPiece(title);
       await signInAsApprovedSinger(context);
       await openRepertoire(page);
 
@@ -69,7 +63,7 @@ test.describe('the Repertoire', () => {
   }) => {
     const title = `Actions ${unique()}`;
     try {
-      await serviceClient().from('pieces').insert({ title, composer: 'Anon' });
+      await addPiece(title);
       await signInAsSingerWith(context, ['update']);
       await openRepertoire(page);
 
@@ -112,7 +106,7 @@ test.describe('the Repertoire', () => {
   }) => {
     const title = `Clash ${unique()}`;
     try {
-      await serviceClient().from('pieces').insert({ title, composer: 'Bach' });
+      await addPiece(title, 'Bach');
       await signInAsSingerWith(context, ['append']);
       await openRepertoire(page);
 
@@ -132,7 +126,7 @@ test.describe('the Repertoire', () => {
     const title = `Before ${unique()}`;
     const renamed = `After ${unique()}`;
     try {
-      await serviceClient().from('pieces').insert({ title, composer: 'Anon' });
+      await addPiece(title);
       await signInAsSingerWith(context, ['update']);
       await openRepertoire(page);
 
@@ -153,7 +147,7 @@ test.describe('the Repertoire', () => {
   test('asks before deleting and says what goes with the Piece', async ({ page, context }) => {
     const title = `Doomed ${unique()}`;
     try {
-      await serviceClient().from('pieces').insert({ title, composer: 'Anon' });
+      await addPiece(title);
       await signInAsSingerWith(context, ['delete']);
       await openRepertoire(page);
 

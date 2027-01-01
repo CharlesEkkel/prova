@@ -15,14 +15,23 @@ Prova is written in a functional style, in strict TypeScript. The lint config en
 - `strict`, `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` are on.
 - `any` and non-null assertions (`!`) are lint errors.
 - `as` is allowed only at the validation boundary, and each use needs a comment saying why it is safe.
-- Database row types are generated from the Supabase schema and never written by hand.
+- What the backend answers is typed from its methods (`MethodOutput<'singers'>`) and never written out again in the app. In the backend, rows are decoded with a Schema as they leave SQL.
 
 ## Functional core, imperative shell
 
 - **Core:** pure functions over plain readonly data. Examples are the play-through resolver, permission checks and file validation. Core modules never import shell modules; a lint rule enforces this. Core tests need no mocks.
-- **Shell:** the only code that touches the outside world, such as the storage module, Supabase calls and audio playback. Shell code is written with Effect, so effects and errors are explicit in the types and services can be swapped in tests.
+- **Shell:** the only code that touches the outside world, such as calls to the backend, uploads and audio playback. Server-side shell code is written with Effect, as below.
 - **Backend:** `src/backend`, on SQLite and written with Effect (ADR 0005). It uses the core for its rules and knows nothing of the app or of its host: only `src/backend/hosts` may import from Cloudflare or Node, and lint enforces it. Every method is declared with `method`, which makes it state who may call it. Its errors are `Schema.TaggedError` classes, which are `Data.TaggedError`s that can also be sent to another Worker and read back.
 - **Core logic stays plain.** Do not wrap pure functions in Effect.
+
+## Services, layers and errors
+
+- **Two services.** `Backend` (the choir's rules and data) and `StoredFiles` (its audio and PDFs), in `src/lib/shell/backend.ts`. An Effect asks for them by using them, usually through `ask('repertoire')`; nothing takes a client as a parameter. Anything else, such as the clock, is called directly: a service is for what has a second implementation.
+- **One layer per request.** `hooks.server.ts` builds it from the session cookie and puts it in `locals.services`. Only the outermost adapter provides it: `valueOrNull` (`run.ts`) for loaders, `action` (`form.ts`) for form actions, and the few `+server.ts` endpoints.
+- **Errors are tagged classes, never strings.** What the backend refuses arrives as a `Refusal` (`src/backend/refusals.ts`) and stays one. A command that cannot read its form fails with `Invalid` too. Errors of the shell's own extend `Data.TaggedError`.
+- **Messages are made last.** `messages.ts` turns a refusal into the words for its screen, and only the adapters call it. The words themselves are in the core.
+- **A form action is a command and a message function.** `command(schema, run)` decodes the form once and does one thing; `action(command, messageFor)` makes it a form action.
+- **The app names its host once.** `src/lib/shell/host.ts` picks a module from `hosts/`, the only place in the app that may import from Cloudflare.
 
 ## Paths and links
 
@@ -55,6 +64,6 @@ Prova is written in a functional style, in strict TypeScript. The lint config en
 
 - Package manager is `pnpm`, with the Node version pinned.
 - A pre-commit hook runs lint and format on staged files.
-- On every pull request and on every push to `main`, CI runs: lint, Prettier check, type check (`svelte-check` and `tsc`), and every test seam (new backend, backend contract, play-through resolver, Playwright).
+- On every pull request and on every push to `main`, CI runs: lint, Prettier check, type check (`svelte-check` and `tsc`), and every test seam (core, backend, Playwright).
 - `main` is protected: those checks must pass before merge. There is no deployment yet; when it arrives (#27) it starts only after they pass on `main`.
 - Dependabot keeps dependencies up to date. Minor and patch updates are grouped and merge themselves once the checks pass; majors wait for review. There is no coverage threshold.

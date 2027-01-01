@@ -1,65 +1,36 @@
-// Shell: the choir's Voice Parts, and a Singer's choice of their default one.
-import { Effect, Schema } from 'effect';
-import type { VoicePartChoiceProblem } from '../core/voice-parts';
-import { callSupabase, callSupabaseAs, type Supabase, type SupabaseCallFailed } from './supabase';
+// Shell: the choir's Voice Parts: a Singer's choice of their own, and an Admin's changes to the list.
+import { Schema } from 'effect';
+import type { MethodOutput } from '../../backend/client';
+import { ask } from './backend';
+import { command } from './form';
 
-export const VoicePartId = Schema.String.check(Schema.isUUID()).pipe(Schema.brand('VoicePartId'));
-export type VoicePartId = typeof VoicePartId.Type;
-
-/** A Voice Part as the app uses it, decoded from the database's `voice_parts` columns. */
-export const VoicePart = Schema.Struct({
-  id: VoicePartId,
-  name: Schema.String,
-  shortLabel: Schema.String,
-}).pipe(Schema.encodeKeys({ shortLabel: 'short_label' }));
-export type VoicePart = typeof VoicePart.Type;
-
+export type VoicePart = MethodOutput<'voiceParts'>[number];
 /** A Voice Part as the admin portal lists it, with how many Singers have it as their default. */
-export const AdminVoicePart = Schema.Struct({
-  id: VoicePartId,
-  name: Schema.String,
-  shortLabel: Schema.String,
-  singerCount: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
-}).pipe(Schema.encodeKeys({ shortLabel: 'short_label', singerCount: 'singer_count' }));
-export type AdminVoicePart = typeof AdminVoicePart.Type;
+export type AdminVoicePart = MethodOutput<'adminVoiceParts'>[number];
 
-const VoicePartChoice = Schema.Struct({ voice_part: VoicePartId });
-const decodeVoicePartChoice = Schema.decodeUnknownEffect(VoicePartChoice);
+/** Saves the Voice Part picked on a picker form as the signed-in Singer's default. */
+export const saveVoicePartChoice = command(
+  Schema.Struct({ voice_part: Schema.String }),
+  ({ voice_part }) => ask('chooseVoicePart', { voicePart: voice_part }),
+);
 
-/** The configured Voice Parts, in their set order. */
-export const loadVoiceParts = (
-  supabase: Supabase,
-): Effect.Effect<readonly VoicePart[], SupabaseCallFailed> =>
-  callSupabaseAs(Schema.Array(VoicePart), () =>
-    supabase.from('voice_parts').select('id, name, short_label').order('position'),
-  );
+export const addVoicePart = command(
+  Schema.Struct({ name: Schema.String, label: Schema.String }),
+  ({ name, label }) => ask('addVoicePart', { name, shortLabel: label }),
+);
 
-/** The Voice Part picked on the choose-part form. */
-const readVoicePartChoice = (
-  request: Request,
-): Effect.Effect<VoicePartId, VoicePartChoiceProblem> =>
-  Effect.tryPromise(() => request.formData()).pipe(
-    Effect.flatMap((form) => decodeVoicePartChoice(Object.fromEntries(form))),
-    Effect.mapError((): VoicePartChoiceProblem => 'none-chosen'),
-    Effect.map(({ voice_part }) => voice_part),
-  );
+export const updateVoicePart = command(
+  Schema.Struct({ part: Schema.String, name: Schema.String, label: Schema.String }),
+  ({ part, name, label }) => ask('updateVoicePart', { id: part, name, shortLabel: label }),
+);
 
-/** Saves the Voice Part picked on the choose-part form as the signed-in Singer's default. */
-export const saveVoicePartChoice = (
-  supabase: Supabase,
-  request: Request,
-): Effect.Effect<void, VoicePartChoiceProblem> =>
-  readVoicePartChoice(request).pipe(
-    Effect.flatMap((chosen) =>
-      // The database refuses a Voice Part that does not exist.
-      callSupabase(() => supabase.rpc('set_my_default_voice_part', { chosen })),
-    ),
-    Effect.mapError((problem) => (problem === 'none-chosen' ? problem : 'unavailable')),
-    Effect.asVoid,
-  );
+/** The Voice Parts in the order the Admin dropped them, as one `part` field per Voice Part. */
+export const reorderVoiceParts = command(
+  Schema.Struct({ ordered: Schema.Array(Schema.String) }),
+  (order) => ask('reorderVoiceParts', order),
+  { ordered: 'part' },
+);
 
-/** The Voice Parts for the admin portal, in order, each with the Singers who would choose again. */
-export const loadAdminVoiceParts = (
-  supabase: Supabase,
-): Effect.Effect<readonly AdminVoicePart[], SupabaseCallFailed> =>
-  callSupabaseAs(Schema.Array(AdminVoicePart), () => supabase.rpc('admin_voice_parts'));
+export const removeVoicePart = command(Schema.Struct({ part: Schema.String }), ({ part }) =>
+  ask('removeVoicePart', { id: part }),
+);

@@ -8,17 +8,16 @@ import {
   type PerformanceWithPieces,
 } from '../../lib/core/performances';
 import { partNamesOf } from '../../lib/core/practice-tracks';
-import { loadHomePerformances } from '../../lib/shell/performances';
+import { ask } from '../../lib/shell/backend';
 import { valueOrNull } from '../../lib/shell/run';
-import { loadVoiceParts } from '../../lib/shell/voice-parts';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals: { visitor, supabase }, parent }) => {
+export const load: PageServerLoad = async ({ locals: { visitor, services }, parent }) => {
   // The gate lets only a ready Singer in here; anyone else goes back through it.
   if (visitor.stage !== 'ready') redirect(303, paths.home);
   const [performances, voiceParts, { choirTimeZone }] = await Promise.all([
-    valueOrNull(loadHomePerformances(supabase)),
-    valueOrNull(loadVoiceParts(supabase)),
+    valueOrNull(services, ask('performancesWithPieces')),
+    valueOrNull(services, ask('voiceParts')),
     parent(),
   ]);
   if (performances === null || voiceParts === null) {

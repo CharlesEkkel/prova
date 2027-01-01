@@ -1,10 +1,15 @@
-import { fail, redirect } from '@sveltejs/kit';
+import { redirect } from '@sveltejs/kit';
 import { safeNextPath } from '../../lib/core/gate';
 import { actionPath, formActions, nextParam, pathWithNext } from '../../lib/core/paths';
-import { signInProblemFrom, startGoogleSignIn, type SignInProblem } from '../../lib/shell/auth';
 import { destinationCookie, destinationCookieOptions } from '../../lib/shell/destination-cookie';
-import { valueOrNull } from '../../lib/shell/run';
-import { supabaseOrigin } from '../../lib/shell/supabase';
+import {
+  googleOrigin,
+  keepAttempt,
+  signInProblemFrom,
+  startGoogleSignIn,
+  type SignInProblem,
+} from '../../lib/shell/google';
+import { host } from '../../lib/shell/host';
 import type { Actions, PageServerLoad } from './$types';
 
 // Never the provider's own error text.
@@ -25,16 +30,15 @@ export const load: PageServerLoad = ({ url }) => {
 };
 
 export const actions: Actions = {
-  [formActions.signIn.google]: async ({ locals, url, cookies }) => {
+  [formActions.signIn.google]: async ({ url, cookies }) => {
     cookies.set(
       destinationCookie,
       safeNextPath(url.searchParams.get(nextParam)),
       destinationCookieOptions,
     );
 
-    const googleUrl = await valueOrNull(startGoogleSignIn(locals.supabase, url.origin));
-    return googleUrl === null
-      ? fail(502, { problem: signInProblemMessages.failed })
-      : redirect(303, googleUrl, { external: [supabaseOrigin] });
+    const { url: googleUrl, attempt } = await startGoogleSignIn(host.google(), url.origin);
+    keepAttempt(cookies, attempt);
+    redirect(303, googleUrl, { external: [googleOrigin] });
   },
 };

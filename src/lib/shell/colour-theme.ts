@@ -1,7 +1,7 @@
-// Shell: the site Colour Theme in the database, and the short-lived cookie that carries it to each
-// visitor so most requests never read the database. The cookie holds only the theme's name.
+// Shell: the site Colour Theme, and the short-lived cookie that carries it to each visitor so most
+// requests never ask the backend for it. The cookie holds only the theme's name.
 import type { Cookies } from '@sveltejs/kit';
-import { Effect, Schema } from 'effect';
+import { Effect, Schema, type Layer } from 'effect';
 import { cacheLifetimeSeconds } from '../core/cache';
 import {
   colourThemes,
@@ -9,17 +9,15 @@ import {
   parseColourTheme,
   type ColourTheme,
 } from '../core/colour-theme';
-import type { AdminProblem } from '../core/admin-problems';
-import { problemOf } from './admin-commands';
+import { ask, type Services } from './backend';
+import { command, type Command } from './form';
 import { valueOrNull } from './run';
-import { saveSiteSettings } from './site-settings';
-import { callSupabaseAs, type SupabaseCallFailed, type Supabase } from './supabase';
 
 export const colourThemeCookie = 'prova-colour-theme';
 
-/** How long a theme read from the database is kept: a change reaches everyone within this. */
+/** How long a theme read from the backend is kept: a change reaches everyone within this. */
 export const colourThemeMaxAge = cacheLifetimeSeconds;
-/** How long the default is kept when the database could not be read, so a hiccup is forgotten soon. */
+/** How long the default is kept when the setting could not be read, so a hiccup is forgotten soon. */
 export const colourThemeFallbackMaxAge = 60;
 
 /** Sets the cookie for this visitor. Kept when signing out; not tied to who they are. */
@@ -37,34 +35,23 @@ export const setColourThemeCookie = (
   });
 };
 
-const SiteSettingsRow = Schema.Struct({ colour_theme: Schema.Literals(colourThemes) });
-
-/** The Colour Theme the database holds right now. Anyone may read it, signed in or not. */
-export const loadColourTheme = (
-  supabase: Supabase,
-): Effect.Effect<ColourTheme, SupabaseCallFailed> =>
-  callSupabaseAs(SiteSettingsRow, () =>
-    supabase.from('site_settings').select('colour_theme').single(),
-  ).pipe(Effect.map((row) => row.colour_theme));
-
-/** Changes the Colour Theme; anyone without `manage-users` is refused. */
-export const saveColourTheme = (
-  supabase: Supabase,
-  theme: ColourTheme,
-): Effect.Effect<void, SupabaseCallFailed> => saveSiteSettings(supabase, { colour_theme: theme });
+/** The Colour Theme the backend holds right now. Anyone may read it, signed in or not. */
+export const loadColourTheme = ask('siteSettings').pipe(
+  Effect.map(({ colourTheme }) => colourTheme),
+);
 
 /**
  * The theme for a request: the cookie's, when it names one of the five; otherwise a fresh read of
- * the database, remembered in the cookie for an hour. A failed read shows Forest, remembered for a
+ * the setting, remembered in the cookie for an hour. A failed read shows Forest, remembered for a
  * minute.
  */
 export const colourThemeFor = async (
   cookies: Pick<Cookies, 'get' | 'set'>,
-  supabase: Supabase,
+  services: Layer.Layer<Services>,
 ): Promise<ColourTheme> => {
   const remembered = parseColourTheme(cookies.get(colourThemeCookie));
   if (remembered !== null) return remembered;
-  const fresh = await valueOrNull(loadColourTheme(supabase));
+  const fresh = await valueOrNull(services, loadColourTheme);
   setColourThemeCookie(
     cookies,
     fresh ?? defaultColourTheme,
@@ -73,35 +60,15 @@ export const colourThemeFor = async (
   return fresh ?? defaultColourTheme;
 };
 
-const ThemeForm = Schema.Struct({ theme: Schema.Literals(colourThemes) });
-
-/** Saves the theme, then sets this Admin's own cookie so they see it at once. */
-const saveAndRemember =
-  (supabase: Supabase, cookies: Cookies) =>
-  (theme: ColourTheme): Effect.Effect<void, AdminProblem> =>
-    saveColourTheme(supabase, theme).pipe(
-      Effect.mapError(problemOf),
-      Effect.tap(() =>
-        Effect.sync(() => {
-          setColourThemeCookie(cookies, theme, colourThemeMaxAge);
-        }),
-      ),
-    );
+/** Saves the theme, and answers with it. */
+const saveColourTheme = (theme: ColourTheme) =>
+  ask('setColourTheme', { colourTheme: theme }).pipe(Effect.as(theme));
 
 /** The Appearance form: the theme it names becomes the site's. */
-export const chooseColourTheme = (
-  supabase: Supabase,
-  cookies: Cookies,
-  request: Request,
-): Effect.Effect<void, AdminProblem> =>
-  Effect.tryPromise(() => request.formData()).pipe(
-    Effect.flatMap((form) => Schema.decodeUnknownEffect(ThemeForm)(Object.fromEntries(form))),
-    Effect.mapError((): AdminProblem => 'invalid'),
-    Effect.flatMap(({ theme }) => saveAndRemember(supabase, cookies)(theme)),
-  );
+export const chooseColourTheme = command(
+  Schema.Struct({ theme: Schema.Literals(colourThemes) }),
+  ({ theme }) => saveColourTheme(theme),
+);
 
 /** Reset to the default: Forest becomes the site's theme. */
-export const resetColourTheme = (
-  supabase: Supabase,
-  cookies: Cookies,
-): Effect.Effect<void, AdminProblem> => saveAndRemember(supabase, cookies)(defaultColourTheme);
+export const resetColourTheme: Command<ColourTheme> = () => saveColourTheme(defaultColourTheme);

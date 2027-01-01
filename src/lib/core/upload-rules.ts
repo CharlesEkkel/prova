@@ -121,36 +121,3 @@ export const trackFilePath = (
 /** Where a Score's file lives in the bucket: under its Piece, named by the Score's own id. */
 export const scoreFilePath = (pieceId: string, scoreId: string): string =>
   `${pieceId}/${scoreId}.pdf`;
-
-/** What the status the storage service reports for an upload means: the bucket turned the file down, or it failed. */
-export const uploadProblemOfStatus = (status: number): UploadFileProblem | 'failed' => {
-  if (status === 413) return 'too-large';
-  if (status === 415) return 'wrong-type';
-  return 'failed';
-};
-
-const safeJson = (text: string): unknown => {
-  try {
-    return JSON.parse(text);
-  } catch {
-    // Not JSON (a gateway's error page, say): there is no reported status to read.
-    return null;
-  }
-};
-
-/** The status the storage service names in its JSON answer (`"statusCode":"413"`), or null if it names none. */
-const reportedStatus = (body: string): number | null => {
-  const parsed = safeJson(body);
-  if (typeof parsed !== 'object' || parsed === null || !('statusCode' in parsed)) return null;
-  const status = Number(parsed.statusCode);
-  return Number.isFinite(status) ? status : null;
-};
-
-/**
- * What a refused upload means, from the answer to it. The storage service replies with HTTP 400 and
- * says what really happened (413 too large, 415 wrong type) in the JSON body, so that is read first.
- */
-export const uploadProblemOfResponse = (
-  httpStatus: number,
-  body: string,
-): UploadFileProblem | 'failed' => uploadProblemOfStatus(reportedStatus(body) ?? httpStatus);

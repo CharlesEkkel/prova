@@ -8,6 +8,7 @@ import { rowAs } from '../database';
 import { Nothing } from '../inputs';
 import { method } from '../method';
 import { Invalid } from '../refusals';
+import { UploadLimits } from '../upload-limits';
 
 const Theme = Schema.Literals(colourThemes);
 
@@ -48,4 +49,11 @@ const setChoirTimeZone = method({
     }),
 });
 
-export const siteSettingMethods = { siteSettings, setColourTheme, setChoirTimeZone };
+/** How big an upload may be here, for the screens to say. The same settings are what refuses one. */
+const uploadLimits = method({
+  access: 'read',
+  input: Nothing,
+  run: () => UploadLimits,
+});
+
+export const siteSettingMethods = { siteSettings, uploadLimits, setColourTheme, setChoirTimeZone };

@@ -1,62 +1,45 @@
-// Shell: what the admin portal reads. The writes are in admin-commands.ts. Every call is an RPC
-// that checks the caller's Permissions in the database; nothing here decides who may do what.
-import { Effect, Schema } from 'effect';
+// Shell: the admin portal's Roles and Singers, and the commands that change them.
+import { Schema } from 'effect';
+import type { MethodOutput } from '../../backend/client';
 import { permissions } from '../core/permissions';
-import { callSupabaseAs, type Supabase, type SupabaseCallFailed } from './supabase';
+import { ask } from './backend';
+import { command } from './form';
 
-const Uuid = Schema.String.check(Schema.isUUID());
-export const RoleId = Uuid.pipe(Schema.brand('RoleId'));
-export type RoleId = typeof RoleId.Type;
-export const AdminSingerId = Uuid.pipe(Schema.brand('AdminSingerId'));
-export type AdminSingerId = typeof AdminSingerId.Type;
+/** A Role with its Permissions and how many Singers hold it. */
+export type RoleRow = MethodOutput<'roles'>[number];
+/** A Singer with their Roles; one without `read` is a Pending Singer. */
+export type SingerRow = MethodOutput<'singers'>[number];
 
-export const RoleName = Schema.NonEmptyString.pipe(Schema.brand('RoleName'));
-const DisplayName = Schema.NonEmptyString.pipe(Schema.brand('DisplayName'));
-const Email = Schema.NonEmptyString.pipe(Schema.brand('Email'));
-const VoicePartName = Schema.NonEmptyString.pipe(Schema.brand('VoicePartName'));
-const SingerCount = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
+const RoleFields = {
+  name: Schema.String,
+  permissions: Schema.Array(Schema.Literals(permissions)),
+};
+const permissionList = { permissions: 'permission' };
 
-export const PermissionName = Schema.Literals(permissions);
-
-/** How a Singer signed up. Only direct sign-in exists until Invite Links (#25). */
-const SignedUpVia = Schema.Literals(['Direct']);
-
-const RoleRow = Schema.Struct({
-  id: RoleId,
-  name: RoleName,
-  isBuiltin: Schema.Boolean,
-  permissions: Schema.Array(PermissionName),
-  singerCount: SingerCount,
-}).pipe(Schema.encodeKeys({ isBuiltin: 'is_builtin', singerCount: 'singer_count' }));
-export type RoleRow = typeof RoleRow.Type;
-
-const SingerRow = Schema.Struct({
-  id: AdminSingerId,
-  displayName: DisplayName,
-  email: Email,
-  voicePart: Schema.NullOr(VoicePartName),
-  signedUpVia: SignedUpVia,
-  isOwner: Schema.Boolean,
-  permissions: Schema.Array(PermissionName),
-  roles: Schema.Array(Schema.Struct({ id: RoleId, name: RoleName })),
-}).pipe(
-  Schema.encodeKeys({
-    displayName: 'display_name',
-    voicePart: 'voice_part',
-    signedUpVia: 'signed_up_via',
-    isOwner: 'is_owner',
-  }),
+export const createRole = command(
+  Schema.Struct(RoleFields),
+  (role) => ask('createRole', role),
+  permissionList,
 );
-export type SingerRow = typeof SingerRow.Type;
 
-/** Every Role with its Permissions and how many Singers hold it. */
-export const loadRoles = (
-  supabase: Supabase,
-): Effect.Effect<readonly RoleRow[], SupabaseCallFailed> =>
-  callSupabaseAs(Schema.Array(RoleRow), () => supabase.rpc('admin_roles'));
+export const updateRole = command(
+  Schema.Struct({ ...RoleFields, role: Schema.String }),
+  ({ role, ...fields }) => ask('updateRole', { id: role, ...fields }),
+  permissionList,
+);
 
-/** Every Singer with their Roles; the ones without `read` are the Pending Singers. */
-export const loadSingers = (
-  supabase: Supabase,
-): Effect.Effect<readonly SingerRow[], SupabaseCallFailed> =>
-  callSupabaseAs(Schema.Array(SingerRow), () => supabase.rpc('admin_singers'));
+export const deleteRole = command(Schema.Struct({ role: Schema.String }), ({ role }) =>
+  ask('deleteRole', { id: role }),
+);
+
+/** Approving a Pending Singer, or editing Roles: makes the ticked Roles the Singer's Roles. */
+export const setSingerRoles = command(
+  Schema.Struct({ singer: Schema.String, roles: Schema.Array(Schema.String) }),
+  (chosen) => ask('setSingerRoles', chosen),
+  { roles: 'role' },
+);
+
+/** Removing a Singer, or declining a Pending one. */
+export const removeSinger = command(Schema.Struct({ singer: Schema.String }), (chosen) =>
+  ask('removeSinger', chosen),
+);

@@ -2,7 +2,6 @@
 // a change is refused. See Piece, Conductor's Notes and Repertoire in CONTEXT.md.
 import type { DialogCopy } from './admin-dialogs';
 import type { Permission } from './permissions';
-import type { DatabaseRefusal } from './voice-parts';
 
 declare const pieceIdBrand: unique symbol;
 
@@ -87,22 +86,6 @@ export const pieceMessages: Readonly<Record<PieceProblem, string>> = {
   invalid: `A title and a composer are each 1 to ${titleMaxLength.toString()} characters and the Conductor’s Notes up to ${notesMaxLength.toLocaleString('en')}.`,
   gone: 'That Piece no longer exists. The Repertoire has been refreshed.',
   failed: 'That did not work. Try again in a moment.',
-};
-
-/** Which problem a refusal from the Piece functions means. */
-export const pieceProblemOf = ({ code }: DatabaseRefusal): PieceProblem => {
-  switch (code) {
-    case '42501':
-      return 'not-allowed';
-    case '23505':
-      return 'duplicate';
-    case '22023':
-      return 'invalid';
-    case 'P0002':
-      return 'gone';
-    default:
-      return 'failed';
-  }
 };
 
 export type PieceDialogKind = 'new' | 'edit' | 'delete';

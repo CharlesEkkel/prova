@@ -15,8 +15,13 @@ import type { Methods } from './methods';
 import type { FileOf } from './methods/files';
 import { BackendFailed, type Refusal } from './refusals';
 
+export type { BackendRpc, FileOf, MethodInput, MethodOutput, OpenedFile, UploadKind, Uploads };
+export type MethodName = keyof Methods;
+
 /** Left out when a method takes nothing. */
-type InputArguments<Input> = [Input] extends [undefined] ? readonly [] : readonly [input: Input];
+export type InputArguments<Input> = [Input] extends [undefined]
+  ? readonly []
+  : readonly [input: Input];
 
 /** The backend, as the Singer holding one session (or no one, without a token) may use it. */
 export type BackendClient = {

@@ -1,4 +1,4 @@
-// How big an upload may be in this deployment. The screens read the same two settings.
+// How big an upload may be in this deployment. The screens ask the backend for the same limits.
 import { Context } from 'effect';
 import {
   defaultScoreUploadLimitMiB,

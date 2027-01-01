@@ -52,10 +52,13 @@ export const serveBackend =
     }
   };
 
-/** The backend behind `fetch`, such as a service binding's. */
-export const backendOver = (fetch: (request: Request) => Promise<Response>): BackendRpc => {
+/** The backend behind `fetch`, such as a service binding's, which goes by the binding and not by `origin`. */
+export const backendOver = (
+  fetch: (request: Request) => Promise<Response>,
+  origin = 'http://backend',
+): BackendRpc => {
   const send = async (path: string, init: RequestInit): Promise<Reply> => {
-    const response = await fetch(new Request(`http://backend${path}`, { method: 'POST', ...init }));
+    const response = await fetch(new Request(`${origin}${path}`, { method: 'POST', ...init }));
     if (!response.ok) throw new Error(`the backend answered ${response.status.toString()}`);
     const details = fromHeader(response.headers.get(detailsHeader));
     return details === undefined

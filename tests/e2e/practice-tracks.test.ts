@@ -1,69 +1,23 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { defaultUploadLimitMiB, uploadLimitBytes } from '../../src/lib/core/upload-rules';
+import { trackMessages } from '../../src/lib/core/track-problems';
 import { bytesOfSize, silentMp3 } from '../audio-fixtures';
-import { serviceClient } from '../contract/support';
+import { addPiece, addTrack, removePiecesTitled } from './choir';
+import type { PieceId } from '../../src/lib/core/pieces';
 import { signInAsApprovedSinger, signInAsSingerWith } from './support';
 
-const bucket = 'practice-tracks';
-
-/** Everything a test arranges, removed at the end. */
+/** The titles of the Pieces a test arranges, removed at the end with all they hold. */
 const pieces: string[] = [];
-const files: string[] = [];
 
 test.afterAll(async () => {
-  const admin = serviceClient();
-  await admin.storage.from(bucket).remove(files);
-  await admin.from('pieces').delete().in('id', pieces);
+  await removePiecesTitled(pieces);
 });
 
-const newPiece = async (): Promise<{ readonly id: string; readonly title: string }> => {
+const newPiece = async (): Promise<{ readonly id: PieceId; readonly title: string }> => {
   const title = `Piece ${randomUUID().slice(0, 8)}`;
-  const { data, error } = await serviceClient()
-    .from('pieces')
-    .insert({ title, composer: 'Anon' })
-    .select('id')
-    .single();
-  if (error) throw error;
-  pieces.push(data.id);
-  return { id: data.id, title };
-};
-
-const voicePartId = async (name: string): Promise<string> => {
-  const { data } = await serviceClient().from('voice_parts').select('id').eq('name', name).single();
-  return data?.id ?? '';
-};
-
-/** Adds a track the way the app would have, arranged with the service role. */
-const addTrack = async (
-  piece: string,
-  options: {
-    readonly part?: string;
-    readonly kind?: 'part-only' | 'part-predominant';
-    readonly label?: string;
-    readonly seconds?: number;
-  } = {},
-): Promise<string> => {
-  const admin = serviceClient();
-  const path = `${piece}/${randomUUID()}.mp3`;
-  const stored = await admin.storage
-    .from(bucket)
-    .upload(path, silentMp3(options.seconds ?? 30), { contentType: 'audio/mpeg' });
-  if (stored.error) throw stored.error;
-  files.push(path);
-  const { data, error } = await admin
-    .from('practice_tracks')
-    .insert({
-      piece_id: piece,
-      object_path: path,
-      label: options.label ?? '',
-      voice_part_id: options.part ?? null,
-      kind: options.kind ?? null,
-    })
-    .select('id')
-    .single();
-  if (error) throw error;
-  return data.id;
+  pieces.push(title);
+  return { id: await addPiece(title), title };
 };
 
 const openPiece = async (page: Page, id: string): Promise<void> => {
@@ -213,8 +167,8 @@ test.describe('which track plays', () => {
     context,
   }) => {
     const piece = await newPiece();
-    await addTrack(piece.id, { part: await voicePartId('Alto'), kind: 'part-only' });
-    await addTrack(piece.id, { part: await voicePartId('Bass'), kind: 'part-predominant' });
+    await addTrack(piece.id, { part: 'Alto', kind: 'part-only' });
+    await addTrack(piece.id, { part: 'Bass', kind: 'part-predominant' });
     await addTrack(piece.id, { label: 'everyone' });
     await signInAsApprovedSinger(context);
     await openPiece(page, piece.id);
@@ -238,8 +192,8 @@ test.describe('which track plays', () => {
     context,
   }) => {
     const piece = await newPiece();
-    await addTrack(piece.id, { part: await voicePartId('Tenor'), kind: 'part-only' });
-    await addTrack(piece.id, { part: await voicePartId('Alto'), kind: 'part-predominant' });
+    await addTrack(piece.id, { part: 'Tenor', kind: 'part-only' });
+    await addTrack(piece.id, { part: 'Alto', kind: 'part-predominant' });
     await signInAsApprovedSinger(context);
     await openPiece(page, piece.id);
 
@@ -251,7 +205,7 @@ test.describe('which track plays', () => {
     context,
   }) => {
     const piece = await newPiece();
-    const alto = await voicePartId('Alto');
+    const alto = 'Alto';
     await addTrack(piece.id, { part: alto, kind: 'part-only', label: 'first' });
     await addTrack(piece.id, { part: alto, kind: 'part-predominant', label: 'second' });
     await signInAsApprovedSinger(context);
@@ -348,5 +302,40 @@ test.describe('the audio address', () => {
     const missing = await context.request.get(`/repertoire/${other.id}/tracks/${track}/audio`);
 
     expect(missing.status()).toBe(404);
+  });
+});
+
+test.describe('the upload address', () => {
+  const upload = (path: string, body: Uint8Array, contentType = 'audio/mpeg') => ({
+    path: `${path}/uploads?upload=practice-track&label=`,
+    options: { headers: { 'content-type': contentType }, data: Buffer.from(body) },
+  });
+
+  test('refuses a Singer without append, whatever the page offers', async ({ context }) => {
+    const piece = await newPiece();
+    await signInAsApprovedSinger(context);
+    const { path, options } = upload(`/repertoire/${piece.id}`, silentMp3(1));
+
+    const refused = await context.request.post(path, options);
+
+    expect(refused.status()).toBe(400);
+    expect(await refused.json()).toEqual({ problem: trackMessages['not-allowed'] });
+  });
+
+  test('refuses a wrong type and a file over the limit, in the words the dialog uses', async ({
+    context,
+  }) => {
+    const piece = await newPiece();
+    await signInAsSingerWith(context, ['append']);
+    const page = `/repertoire/${piece.id}`;
+
+    const wrong = upload(page, silentMp3(1), 'audio/wav');
+    const wrongType = await context.request.post(wrong.path, wrong.options);
+    expect(await wrongType.text()).toContain('not an MP3 or M4A file');
+
+    const huge = upload(page, bytesOfSize(uploadLimitBytes(defaultUploadLimitMiB) + 1));
+    const tooLarge = await context.request.post(huge.path, huge.options);
+    expect(tooLarge.status()).toBe(400);
+    expect(await tooLarge.text()).toContain('over 10 MB');
   });
 });

@@ -1,38 +1,43 @@
-import { error, fail } from '@sveltejs/kit';
-import { adminProblemMessages } from '../../../../lib/core/admin-problems';
+import { error } from '@sveltejs/kit';
+import { choirTimeZones } from '../../../../lib/core/choir-time';
+import type { ColourTheme } from '../../../../lib/core/colour-theme';
 import { formActions } from '../../../../lib/core/paths';
+import { chooseChoirTimeZone, loadChoirTimeZone } from '../../../../lib/shell/choir-time-zone';
 import {
   chooseColourTheme,
+  colourThemeMaxAge,
   loadColourTheme,
   resetColourTheme,
+  setColourThemeCookie,
 } from '../../../../lib/shell/colour-theme';
-import { choirTimeZones } from '../../../../lib/core/choir-time';
-import { chooseChoirTimeZone, loadChoirTimeZone } from '../../../../lib/shell/choir-time-zone';
-import { failureOrNull, valueOrNull } from '../../../../lib/shell/run';
-import type { Actions, PageServerLoad } from './$types';
+import { action } from '../../../../lib/shell/form';
+import { adminMessage } from '../../../../lib/shell/messages';
+import { valueOrNull } from '../../../../lib/shell/run';
+import type { Actions, PageServerLoad, RequestEvent } from './$types';
 
-export const load: PageServerLoad = async ({ locals }) => {
-  // The database, not the cookie: another Admin may have changed it since this one's cookie was set.
+export const load: PageServerLoad = async ({ locals: { services } }) => {
+  // The setting, not the cookie: another Admin may have changed it since this one's cookie was set.
   const [colourTheme, choirTimeZone] = await Promise.all([
-    valueOrNull(loadColourTheme(locals.supabase)),
-    valueOrNull(loadChoirTimeZone(locals.supabase)),
+    valueOrNull(services, loadColourTheme),
+    valueOrNull(services, loadChoirTimeZone),
   ]);
   if (colourTheme === null || choirTimeZone === null)
     error(503, 'The Appearance settings could not be loaded. Try again in a moment.');
   return { colourTheme, choirTimeZone, choirTimeZones: choirTimeZones() };
 };
 
+/** Sets this Admin's own cookie too, so they see the new theme at once. */
+const remember =
+  ({ cookies }: RequestEvent) =>
+  (theme: ColourTheme) => {
+    setColourThemeCookie(cookies, theme, colourThemeMaxAge);
+    return { ok: true };
+  };
+
 export const actions: Actions = {
-  [formActions.appearance.set]: async ({ locals, cookies, request }) => {
-    const problem = await failureOrNull(chooseColourTheme(locals.supabase, cookies, request));
-    return problem === null ? { ok: true } : fail(400, { problem: adminProblemMessages[problem] });
-  },
-  [formActions.appearance.timeZone]: async ({ locals, request }) => {
-    const problem = await failureOrNull(chooseChoirTimeZone(locals.supabase, request));
-    return problem === null ? { ok: true } : fail(400, { problem: adminProblemMessages[problem] });
-  },
-  [formActions.appearance.reset]: async ({ locals, cookies }) => {
-    const problem = await failureOrNull(resetColourTheme(locals.supabase, cookies));
-    return problem === null ? { ok: true } : fail(400, { problem: adminProblemMessages[problem] });
-  },
+  [formActions.appearance.set]: (event) =>
+    action(chooseColourTheme, adminMessage, remember(event))(event),
+  [formActions.appearance.timeZone]: action(chooseChoirTimeZone, adminMessage),
+  [formActions.appearance.reset]: (event) =>
+    action(resetColourTheme, adminMessage, remember(event))(event),
 };
