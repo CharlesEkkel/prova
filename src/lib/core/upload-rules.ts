@@ -1,5 +1,5 @@
 // What a Practice Track upload may be: the accepted types, the size limit, how a chosen file is
-// checked before it is sent, where it is stored, and what the storage service's refusal means.
+// checked before it is sent, and what is said about one that will not do.
 // See Practice Track in CONTEXT.md and ADR 0003.
 
 /** The types a Practice Track may be: the extension, and the type sent for it (the bucket allows exactly these). */

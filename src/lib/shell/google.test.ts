@@ -67,6 +67,7 @@ describe('signing in with Google', () => {
     expect(searchParams.get('code_challenge')).toBe(
       await calculatePKCECodeChallenge(attempt.verifier),
     );
+    expect(searchParams.get('client_id')).toBe(client.clientId);
     expect(searchParams.get('state')).toBe(attempt.state);
     expect(url).not.toContain(attempt.verifier);
   });

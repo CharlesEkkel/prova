@@ -1,10 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { request } from 'node:http';
+import { Readable } from 'node:stream';
+import { text } from 'node:stream/consumers';
+import { setTimeout } from 'node:timers/promises';
 import { defaultUploadLimitMiB, uploadLimitBytes } from '../../src/lib/core/upload-rules';
 import { trackMessages } from '../../src/lib/core/track-problems';
 import { bytesOfSize, silentMp3 } from '../audio-fixtures';
 import { addPiece, addTrack, removePiecesTitled } from './choir';
 import type { PieceId } from '../../src/lib/core/pieces';
+import { sessionCookie } from '../../src/lib/shell/session-cookie';
+import { appOrigin } from './origins';
 import { signInAsApprovedSinger, signInAsSingerWith } from './support';
 
 /** The titles of the Pieces a test arranges, removed at the end with all they hold. */
@@ -338,4 +344,63 @@ test.describe('the upload address', () => {
     expect(tooLarge.status()).toBe(400);
     expect(await tooLarge.text()).toContain('over 10 MB');
   });
+
+  // Answering sooner cuts the connection under a file still on its way, and the reason can be lost.
+  test('takes the whole of a refused file before saying why', async ({ context }) => {
+    const piece = await newPiece();
+    const singer = await signInAsSingerWith(context, ['append']);
+    const { path } = upload(`/repertoire/${piece.id}`, silentMp3(1));
+
+    const size = uploadLimitBytes(defaultUploadLimitMiB) + 1;
+    const answer = await sendSlowly(path, singer.token, size);
+
+    expect(answer).toEqual({
+      status: 400,
+      body: expect.stringContaining('over 10 MB'),
+      sentFirst: size,
+    });
+  });
 });
+
+/** Posts this many bytes over a second or so, and says how many had gone when the answer came. */
+const sendSlowly = (
+  path: string,
+  token: string,
+  size: number,
+): Promise<{
+  readonly status: number | undefined;
+  readonly body: string;
+  readonly sentFirst: number;
+}> =>
+  new Promise((resolve, reject) => {
+    let sent = 0;
+    const sending = request(
+      `${appOrigin}${path}`,
+      {
+        method: 'POST',
+        headers: {
+          cookie: `${sessionCookie}=${token}`,
+          origin: appOrigin,
+          'content-type': 'audio/mpeg',
+          'content-length': size,
+        },
+      },
+      (response) => {
+        const sentFirst = sent;
+        text(response).then((body) => {
+          resolve({ status: response.statusCode, body, sentFirst });
+        }, reject);
+      },
+    );
+    sending.on('error', reject);
+    const chunks = async function* () {
+      const chunk = 256 * 1024;
+      while (sent < size) {
+        const next = Math.min(chunk, size - sent);
+        sent += next;
+        yield Buffer.alloc(next);
+        await setTimeout(25);
+      }
+    };
+    Readable.from(chunks()).pipe(sending);
+  });

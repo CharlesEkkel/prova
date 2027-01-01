@@ -148,7 +148,7 @@ export const upload = (
     );
     return id;
   }).pipe(
-    Effect.onError(() => Effect.ignore(Effect.promise(() => cancel(body)))),
+    Effect.onError(() => Effect.ignore(Effect.promise(() => discard(body)))),
     replyOf,
   );
 
@@ -157,9 +157,12 @@ const Sent = Schema.Struct({ size: Schema.Int, contentType: Schema.String });
 const isRefusal = Schema.is(Refusal);
 const isRefused = (error: unknown): boolean => isRefusal(error) && error._tag !== 'BackendFailed';
 
-/** Lets go of a body that will not be read to its end, so the sender stops. */
-const cancel = async (body: ReadableStream<Uint8Array>): Promise<void> => {
-  if (!body.locked) await body.cancel().catch(() => undefined);
+/**
+ * Takes in and throws away the file of a refused upload. Letting go of it instead would cut the
+ * sender's connection while they are still sending, and they might never hear why it was refused.
+ */
+const discard = async (body: ReadableStream<Uint8Array>): Promise<void> => {
+  if (!body.locked) await body.pipeTo(new WritableStream()).catch(() => undefined);
 };
 
 const contentTypeOf = (path: string): string =>
