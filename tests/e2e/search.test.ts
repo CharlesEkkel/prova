@@ -86,7 +86,7 @@ test.describe('global search', () => {
 
     await field(page).fill(word);
     await expect(results(page)).toHaveText([
-      new RegExp(`${concert}\\s*Town Hall`),
+      new RegExp(`${concert}\\s*Sat 1 Jun 2030 · Town Hall`),
       new RegExp(`${anthem}\\s*Composer One`),
       new RegExp(`${ballad}\\s*Composer Two`),
     ]);

@@ -130,7 +130,7 @@
     onClose={dialog.close}
     pieceId={current.piece.id}
     pieceTitle={current.piece.title}
-    choices={addToEventChoices(data.events, eventsOf(current.piece), new Date())}
+    choices={addToEventChoices(data.events, eventsOf(current.piece))}
     choirTimeZone={data.choirTimeZone}
   />
 {/if}

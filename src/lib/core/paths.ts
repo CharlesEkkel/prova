@@ -66,6 +66,7 @@ export const formActions = {
     delete: 'delete',
     addPiece: 'addPiece',
     removePiece: 'removePiece',
+    note: 'note',
     reorder: 'reorder',
   },
 } as const;
@@ -105,6 +106,9 @@ export const withoutOverview = (
   const search = query.toString();
   return `${url.pathname}${search === '' ? '' : `?${search}`}${url.hash}`;
 };
+
+/** Where the browser loads the ids of an Event's Pieces from, to copy them. */
+export const eventPiecesPath = (id: EventId): string => `${paths.events}/${id}/pieces`;
 
 /** The Play-through of an Event, from its first Piece, with these options. */
 export const playthroughPath = (

@@ -1,7 +1,13 @@
 // Events: how one is identified, how they are listed, who may change them and what the screens
 // say when a change is refused. See Event and Event Overview in CONTEXT.md.
 import type { DialogCopy } from './admin-dialogs';
-import { choirTimeOf, instantOfChoirTime, localDateTimeOf, type ChoirTimeZone } from './choir-time';
+import {
+  choirTimeOf,
+  instantOfChoirTime,
+  localDateTimeOf,
+  weeksAfter,
+  type ChoirTimeZone,
+} from './choir-time';
 import type { Permission } from './permissions';
 import type { PieceId, PieceSummary } from './pieces';
 import {
@@ -25,8 +31,30 @@ export const isEventId = (value: unknown): value is EventId =>
 /** `raw` as an Event id if it is a UUID, otherwise null. */
 export const eventIdOf = (raw: string): EventId | null => (isEventId(raw) ? raw : null);
 
+/** What an Event is: chosen when it is created, and fixed after that. */
+export const eventKinds = ['performance', 'rehearsal'] as const;
+export type EventKind = (typeof eventKinds)[number];
+
+export const eventKindNames: Readonly<Record<EventKind, string>> = {
+  performance: 'Performance',
+  rehearsal: 'Rehearsal',
+};
+
+/** What an Event's Pieces are called. */
+export const pieceListNames: Readonly<Record<EventKind, string>> = {
+  performance: 'Running order',
+  rehearsal: 'Practice list',
+};
+
+/** The longest note a Piece can have on a practice list, in characters. */
+export const noteMaxLength = 200;
+
+/** The longest an Event's own notes can be, in characters. */
+export const eventNotesMaxLength = 2000;
+
 export type SidebarEvent = {
   readonly id: EventId;
+  readonly kind: EventKind;
   readonly name: string;
   readonly startsAt: Date;
   readonly endsAt: Date;
@@ -52,8 +80,8 @@ const upcomingAndPast = <P extends SidebarEvent>(
   past: events.filter((event) => archivedAt(event, now)).toSorted((a, b) => byStart(b, a)),
 });
 
-/** Upcoming Events soonest first, then past ones, most recent first, each marked archived or not. */
-export const sidebarEvents = (
+/** Every Event: upcoming soonest first, then past most recent first, each marked archived or not. */
+export const listedEvents = (
   events: readonly SidebarEvent[],
   now: Date,
 ): readonly SidebarEntry[] => {
@@ -63,6 +91,20 @@ export const sidebarEvents = (
     ...past.map((event) => ({ ...event, archived: true })),
   ];
 };
+
+/** Every Performance given, but only the first Rehearsal: one a week would crowd out the rest. */
+const withOneRehearsal = (events: readonly SidebarEntry[]): readonly SidebarEntry[] => {
+  const first = events.find(({ kind }) => kind === 'rehearsal');
+  return events.filter((event) => event.kind === 'performance' || event === first);
+};
+
+/** What the sidebar lists, from `listedEvents`: upcoming Performances and the next Rehearsal. */
+export const sidebarEvents = (events: readonly SidebarEntry[]): readonly SidebarEntry[] =>
+  withOneRehearsal(events.filter(({ archived }) => !archived));
+
+/** What search and "Add to an Event…" offer, from `listedEvents`: not the past Rehearsals. */
+export const findableEvents = (events: readonly SidebarEntry[]): readonly SidebarEntry[] =>
+  events.filter(({ kind, archived }) => kind === 'performance' || !archived);
 
 export type HomeTimeline<P extends SidebarEvent> = {
   /** Ended, most recent first: collapsed above the Today marker. */
@@ -83,11 +125,18 @@ export const homeTimeline = <P extends SidebarEvent>(
   return { past, next: next ?? null, later };
 };
 
-/** What the Edit Event dialog changes, and what an Event's heading shows: name, times, venue. */
-export type EventDetails = SidebarEvent & { readonly venue: string };
+/** What the Edit Event dialog changes: name, times, venue and notes. */
+export type EventDetails = SidebarEvent & {
+  /** For the whole Event, which may have line breaks; empty when none were written. */
+  readonly notes: string;
+};
 
 /** A Piece in an Event's running order, with its tracks: enough to say what the Singer would hear on it. */
-export type EventPiece = PieceSummary & { readonly tracks: readonly PlaythroughTrack[] };
+export type EventPiece = PieceSummary & {
+  readonly tracks: readonly PlaythroughTrack[];
+  /** For this Rehearsal alone; empty when there is none, as always in a Performance. */
+  readonly note: string;
+};
 
 /** An Event with its details and its Pieces, with their tracks, in running order: what Home and the Overview load. */
 export type EventWithPieces = EventDetails & {
@@ -123,25 +172,35 @@ export const homeTileOf = (
 /** A past Event on Home: a dimmed row, without its Pieces. */
 export const pastRowOf = ({
   id,
+  kind,
   name,
   startsAt,
   endsAt,
   isMajor,
   venue,
-}: EventWithPieces): EventDetails => ({ id, name, startsAt, endsAt, isMajor, venue });
+  notes,
+}: EventWithPieces): EventDetails => ({
+  id,
+  kind,
+  name,
+  startsAt,
+  endsAt,
+  isMajor,
+  venue,
+  notes,
+});
 
 export type AddToEventChoice = SidebarEntry & { readonly alreadyIn: boolean };
 
 /**
- * The Events "Add to an Event…" offers for a Piece: upcoming first, then past ones, each
+ * The Events "Add to an Event…" offers for a Piece: upcoming first, then past Performances, each
  * marked when the Piece is in it already (shown ticked and disabled).
  */
 export const addToEventChoices = (
-  events: readonly SidebarEvent[],
+  events: readonly SidebarEntry[],
   pieceIsIn: readonly EventId[],
-  now: Date,
 ): readonly AddToEventChoice[] =>
-  sidebarEvents(events, now).map((entry) => ({
+  findableEvents(events).map((entry) => ({
     ...entry,
     alreadyIn: pieceIsIn.includes(entry.id),
   }));
@@ -164,6 +223,35 @@ export const eventTimesOf = (
     endsAt: instantOfChoirTime(localEnd, zone),
   };
   return times.endsAt > times.startsAt ? times : null;
+};
+
+/** The most Rehearsals one "Repeat weekly until" makes, counting the first. */
+export const weeklyMaxCount = 52;
+
+/**
+ * `first` and the same clock times in the Choir Time Zone every week after it, up to and including
+ * the day `until` (such as `2027-06-29`). Null when that is not a day, is before the first, or makes
+ * more than `weeklyMaxCount`.
+ */
+export const weeklyTimes = (
+  first: EventTimes,
+  until: string,
+  zone: ChoirTimeZone,
+): readonly EventTimes[] | null => {
+  const [start, end] = [choirTimeOf(first.startsAt, zone), choirTimeOf(first.endsAt, zone)];
+  if (localDateTimeOf(`${until}T00:00`) === null) return null;
+  const starts = Array.from({ length: weeklyMaxCount + 1 }, (_, weeks) => weeksAfter(start, weeks))
+    // Dates written this way sort as text.
+    .filter((local) => local.slice(0, 'YYYY-MM-DD'.length) <= until);
+  if (starts.length === 0 || starts.length > weeklyMaxCount) return null;
+  return starts.map((local, weeks) =>
+    weeks === 0
+      ? first
+      : {
+          startsAt: instantOfChoirTime(local, zone),
+          endsAt: instantOfChoirTime(weeksAfter(end, weeks), zone),
+        },
+  );
 };
 
 /** The day a moment falls on in the Choir Time Zone, such as `Sun 11 Oct 2026`. */
@@ -249,7 +337,10 @@ export const majorBannerOf = (
 /** Which Events hold which Pieces: one entry per Piece per Event. */
 type EventEntry = { readonly pieceId: PieceId; readonly eventId: EventId };
 
-/** The upcoming Events a Piece is in, for its row in the Repertoire, in the order given. */
+/**
+ * The upcoming Performances a Piece is in and the next Rehearsal it is in, for its row in the
+ * Repertoire, in the order given.
+ */
 export const upcomingWith = (
   piece: PieceId,
   entries: readonly EventEntry[],
@@ -258,7 +349,7 @@ export const upcomingWith = (
   const holding = new Set(
     entries.filter(({ pieceId }) => pieceId === piece).map(({ eventId }) => eventId),
   );
-  return events.filter(({ id, archived }) => !archived && holding.has(id));
+  return sidebarEvents(events.filter(({ id }) => holding.has(id)));
 };
 
 /**
@@ -276,13 +367,20 @@ export const mayCreateEvent = (held: readonly Permission[]): boolean => held.inc
 export type EventAction = 'edit' | 'major' | 'delete';
 
 /**
- * The Event actions shown: Edit (name, times, venue) and marking it major or not need
+ * The Event actions shown: Edit (name, times, venue, notes) and marking it major or not need
  * `update`, Delete `delete`.
  */
 export const eventActionsFor = (held: readonly Permission[]): readonly EventAction[] => [
   ...(held.includes('update') ? (['edit', 'major'] as const) : []),
   ...(held.includes('delete') ? (['delete'] as const) : []),
 ];
+
+/** The actions of `eventActionsFor` that apply to this kind: a Rehearsal is never major. */
+export const actionsOnKind = (
+  actions: readonly EventAction[],
+  kind: EventKind,
+): readonly EventAction[] =>
+  kind === 'performance' ? actions : actions.filter((action) => action !== 'major');
 
 /**
  * Whether a Singer may change a running order: "Add to an Event…", "Remove from this
@@ -291,25 +389,48 @@ export const eventActionsFor = (held: readonly Permission[]): readonly EventActi
 export const mayChangeRunningOrder = (held: readonly Permission[]): boolean =>
   held.includes('update');
 
-export type PieceRowAction = 'remove';
+export type PieceRowAction = 'note' | 'remove';
 
-/** The actions on a Piece's row in the Overview: "Remove from this Event" needs `update`. */
+/** The actions on a Piece's row in the Overview, its note and "Remove from this Event": both need `update`. */
 export const pieceRowActionsFor = (held: readonly Permission[]): readonly PieceRowAction[] =>
-  mayChangeRunningOrder(held) ? ['remove'] : [];
+  mayChangeRunningOrder(held) ? ['note', 'remove'] : [];
+
+/** The actions of `pieceRowActionsFor` that apply in this kind: only a Rehearsal has notes. */
+export const rowActionsInKind = (
+  actions: readonly PieceRowAction[],
+  kind: EventKind,
+): readonly PieceRowAction[] =>
+  kind === 'rehearsal' ? actions : actions.filter((action) => action !== 'note');
 
 /** Why a change to an Event was not made. */
 export type EventProblem =
-  'not-allowed' | 'duplicate' | 'already-in' | 'invalid' | 'list-changed' | 'gone' | 'failed';
+  | 'not-allowed'
+  | 'duplicate'
+  | 'already-in'
+  | 'invalid'
+  | 'not-a-performance'
+  | 'note'
+  | 'repeat'
+  | 'list-changed'
+  | 'gone'
+  | 'failed';
 
 export const eventMessages: Readonly<Record<EventProblem, string>> = {
   'not-allowed': 'You do not have permission to do that.',
   duplicate: 'There is already an Event with that name and start.',
   'already-in': 'That Piece is already in one of those Events.',
   invalid: 'An Event needs a name, and its end must come after its start.',
+  'not-a-performance': 'Only a Performance can be major.',
+  note: `A note is for a Rehearsal’s Piece and has up to ${noteMaxLength.toString()} characters.`,
+  repeat: `Repeat until the first day or later, for up to ${weeklyMaxCount.toString()} Rehearsals.`,
   'list-changed': 'Someone else changed this Event. Its Pieces have been refreshed.',
   gone: 'That Event or Piece no longer exists. The page has been refreshed.',
   failed: 'That did not work. Try again in a moment.',
 };
+
+/** What is said when one of several weekly Rehearsals clashes, so none was added. */
+export const clashMessage = (day: string): string =>
+  `None were added: there is already an Event with that name and start on ${day}.`;
 
 export type EventDialogKind = 'new' | 'edit' | 'delete';
 
@@ -325,7 +446,7 @@ export const eventDialogCopy = (kind: EventDialogKind, name: string): DialogCopy
     case 'edit':
       return {
         title: 'Edit Event',
-        description: 'Change the name, times or venue.',
+        description: 'Change the name, times, venue or notes.',
         submit: 'Save Event',
       };
     case 'delete':

@@ -6,6 +6,7 @@
     ChevronDown,
     House,
     Library,
+    ListMusic,
     Plus,
     Search,
     ShieldCheck,
@@ -13,6 +14,7 @@
   } from '@lucide/svelte';
   import { onMount } from 'svelte';
   import { isActive, mainNavigation, type NavItem } from '../../core/navigation';
+  import { sidebarEvents } from '../../core/events';
   import { overviewLink } from '../../core/paths';
   import type { ShellData } from '../../core/shell';
   import Logo from '../ui/Logo.svelte';
@@ -47,6 +49,7 @@
   };
 
   const path = $derived(page.url.pathname);
+  const events = $derived(sidebarEvents(shell.events));
 </script>
 
 <div class="flex h-full flex-col gap-2 p-4">
@@ -96,12 +99,12 @@
             <Plus size={16} aria-hidden="true" /> New Event
           </button>
         {/if}
-        {#if shell.events.length === 0}
-          <p class="px-3 text-sm opacity-70">No Events yet.</p>
+        {#if events.length === 0}
+          <p class="px-3 text-sm opacity-70">No upcoming Events.</p>
         {/if}
         <ul class="flex flex-col gap-0.5">
-          {#each shell.events as event (event.id)}
-            <li class={event.archived ? 'opacity-60' : ''}>
+          {#each events as event (event.id)}
+            <li>
               <!-- Opens the Event Overview on the current page, which reads this query parameter. -->
               <a href={overviewLink(event.id)} class={link(false)}>
                 {#if event.isMajor}
@@ -111,11 +114,12 @@
                     role="img"
                     aria-label="Major Performance"
                   />
+                {:else if event.kind === 'rehearsal'}
+                  <ListMusic size={16} aria-hidden="true" />
                 {:else}
                   <Calendar size={16} aria-hidden="true" />
                 {/if}
                 <span class="flex-1 truncate">{event.name}</span>
-                {#if event.archived}<span class="text-xs">archived</span>{/if}
               </a>
             </li>
           {/each}

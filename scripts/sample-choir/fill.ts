@@ -10,7 +10,14 @@ import { eventTimesOf } from '../../src/lib/core/events';
 import type { PieceId } from '../../src/lib/core/pieces';
 import { mix, mp3Of, secondsOf, sing } from './audio';
 import { notesIn, voiceOnStaff } from './midi';
-import { events, pieces, type SamplePiece } from './programme';
+import {
+  performances,
+  pieces,
+  rehearsals,
+  type SamplePerformance,
+  type SamplePiece,
+  type SampleRehearsal,
+} from './programme';
 
 const valueOf = <A>(effect: Effect.Effect<A, Refusal>): Promise<A> => Effect.runPromise(effect);
 
@@ -144,14 +151,36 @@ const addEvents = async ({ call }: Librarian, ids: ReadonlyMap<string, PieceId>)
   const { choirTimeZone } = await valueOf(call('siteSettings'));
   const zone = choirTimeZoneOf(choirTimeZone) ?? defaultChoirTimeZone;
   const existing = await valueOf(call('events'));
-  for (const { inDays, from, to, pieces: titles, ...event } of events) {
-    if (existing.some(({ name }) => name === event.name)) continue;
+  const isThere = ({ name }: { readonly name: string }) =>
+    existing.some((event) => event.name === name);
+  const timesOf = ({ name, inDays, from, to }: SamplePerformance | SampleRehearsal) => {
     const date = dateIn(inDays);
     const times = eventTimesOf(`${date}T${from}`, `${date}T${to}`, zone);
-    if (times === null) throw new Error(`${event.name} has no valid times`);
-    const chosen = titles.flatMap((title) => ids.get(title) ?? []);
-    await valueOf(call('addEvent', { ...event, ...times, pieces: chosen }));
-    console.log(`  ${event.name}, on ${date}`);
+    if (times === null) throw new Error(`${name} has no valid times`);
+    return times;
+  };
+
+  for (const event of performances.filter((one) => !isThere(one))) {
+    const { name, venue, notes, isMajor, inDays } = event;
+    const chosen = event.pieces.flatMap((title) => ids.get(title) ?? []);
+    await valueOf(
+      call('addPerformance', { name, venue, notes, isMajor, ...timesOf(event), pieces: chosen }),
+    );
+    console.log(`  ${name}, on ${dateIn(inDays)}`);
+  }
+  for (const event of rehearsals.filter((one) => !isThere(one))) {
+    const { name, venue, notes, weeks, inDays } = event;
+    const chosen = event.pieces.flatMap(({ title, note }) => {
+      const id = ids.get(title);
+      return id === undefined ? [] : [{ id, note }];
+    });
+    const repeatUntil = dateIn(inDays + (weeks - 1) * 7);
+    await valueOf(
+      call('addRehearsals', { name, venue, notes, ...timesOf(event), pieces: chosen, repeatUntil }),
+    );
+    console.log(
+      `  ${name}, on ${dateIn(inDays)}${weeks > 1 ? ` and weekly to ${repeatUntil}` : ''}`,
+    );
   }
 };
 

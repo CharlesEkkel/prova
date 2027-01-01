@@ -2,7 +2,7 @@
 // Time Zone and stored as moments.
 import { Effect, Schema } from 'effect';
 import { Invalid } from '../../backend/refusals';
-import { isEventId, eventTimesOf } from '../core/events';
+import { eventKinds, isEventId, eventTimesOf } from '../core/events';
 import type { PieceId } from '../core/pieces';
 import { ask } from './backend';
 import { loadChoirTimeZone } from './choir-time-zone';
@@ -24,6 +24,7 @@ const DetailFields = {
   starts: Schema.String,
   ends: Schema.String,
   venue: Schema.String,
+  notes: Schema.String,
 };
 
 /** The times a form gave, read in the Choir Time Zone. */
@@ -35,35 +36,50 @@ const timesIn = (starts: string, ends: string) =>
     }),
   );
 
-/** Creates an Event with its first Pieces, in the order they were ticked, and answers with its id. */
+/**
+ * Creates an Event with its first Pieces, in the order they were chosen, and answers with its id:
+ * the first one's, for a Rehearsal repeated weekly. A Rehearsal's form gives a note for each Piece.
+ */
 export const createEvent = command(
   Schema.Struct({
     ...DetailFields,
+    kind: Schema.Literals(eventKinds),
     major: Schema.optionalKey(Schema.String),
+    until: Schema.optionalKey(Schema.String),
     pieces: Schema.Array(PieceIdSchema),
+    pieceNotes: Schema.Array(Schema.String),
   }),
-  ({ name, starts, ends, venue, major, pieces }) =>
+  ({ kind, name, starts, ends, venue, notes, major, until = '', pieces, pieceNotes }) =>
     timesIn(starts, ends).pipe(
-      Effect.flatMap(({ startsAt, endsAt }) =>
-        ask('addEvent', {
-          name,
-          startsAt,
-          endsAt,
-          venue,
-          isMajor: major !== undefined,
-          pieces,
-        }),
+      Effect.flatMap((times) =>
+        kind === 'performance'
+          ? ask('addPerformance', {
+              name,
+              ...times,
+              venue,
+              notes,
+              isMajor: major !== undefined,
+              pieces,
+            })
+          : ask('addRehearsals', {
+              name,
+              ...times,
+              venue,
+              notes,
+              pieces: pieces.map((id, index) => ({ id, note: pieceNotes[index] ?? '' })),
+              repeatUntil: until === '' ? null : until,
+            }),
       ),
     ),
-  { pieces: 'piece' },
+  { pieces: 'piece', pieceNotes: 'note' },
 );
 
 export const updateEvent = command(
   Schema.Struct({ ...DetailFields, event: EventIdSchema }),
-  ({ event, name, starts, ends, venue }) =>
+  ({ event, name, starts, ends, venue, notes }) =>
     timesIn(starts, ends).pipe(
       Effect.flatMap(({ startsAt, endsAt }) =>
-        ask('updateEvent', { id: event, name, startsAt, endsAt, venue }),
+        ask('updateEvent', { id: event, name, startsAt, endsAt, venue, notes }),
       ),
     ),
 );
@@ -86,6 +102,11 @@ export const addPieceToEvents = command(
 export const removePieceFromEvent = command(
   Schema.Struct({ event: EventIdSchema, piece: PieceIdSchema }),
   (chosen) => ask('removePieceFromEvent', chosen),
+);
+
+export const noteRehearsalPiece = command(
+  Schema.Struct({ event: EventIdSchema, piece: PieceIdSchema, note: Schema.String }),
+  (written) => ask('noteRehearsalPiece', written),
 );
 
 export const reorderEvent = command(

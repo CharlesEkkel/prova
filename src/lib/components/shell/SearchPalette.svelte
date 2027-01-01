@@ -5,7 +5,8 @@
   import { Command, Dialog } from 'bits-ui';
   import { Search, X } from '@lucide/svelte';
   import { overviewLink, piecePath } from '../../core/paths';
-  import type { SidebarEntry } from '../../core/events';
+  import type { ChoirTimeZone } from '../../core/choir-time';
+  import { dayIn, type SidebarEntry } from '../../core/events';
   import type { PieceSummary } from '../../core/pieces';
   import { find } from '../../core/search';
   import MajorBadge from '../ui/MajorBadge.svelte';
@@ -16,11 +17,13 @@
     onOpenChange,
     events,
     pieces,
+    choirTimeZone,
   }: {
     readonly open: boolean;
     readonly onOpenChange: (open: boolean) => void;
     readonly events: readonly SidebarEntry[];
     readonly pieces: readonly PieceSummary[];
+    readonly choirTimeZone: ChoirTimeZone;
   } = $props();
 
   let search = $state('');
@@ -35,11 +38,11 @@
     [
       {
         name: 'Events',
-        results: found.events.map(({ id, name, venue, isMajor }) => ({
+        results: found.events.map(({ id, name, startsAt, venue, isMajor }) => ({
           id,
           href: overviewLink(id),
           name,
-          detail: venue,
+          detail: [dayIn(startsAt, choirTimeZone), ...(venue === '' ? [] : [venue])].join(' · '),
           isMajor,
         })),
       },

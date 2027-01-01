@@ -82,11 +82,12 @@ describe('the Durable Object', () => {
     const piece = await addPiece(owner);
     const startsAt = new Date('2027-05-01T18:00:00Z');
     await run(
-      owner.call('addEvent', {
+      owner.call('addPerformance', {
         name: 'Gala',
         startsAt,
         endsAt: new Date('2027-05-01T20:00:00Z'),
         venue: '',
+        notes: '',
         isMajor: false,
         pieces: [piece],
       }),
@@ -108,7 +109,14 @@ describe('the Durable Object', () => {
       endsAt: new Date('2027-05-01T20:00:00Z'),
     };
     const add = (name: string, pieces: readonly (typeof piece)[]) =>
-      owner.call('addEvent', { name, ...times, venue: '', isMajor: false, pieces });
+      owner.call('addPerformance', {
+        name,
+        ...times,
+        venue: '',
+        notes: '',
+        isMajor: false,
+        pieces,
+      });
     const [empty, full] = [await run(add('Empty', [])), await run(add('Full', [piece]))];
 
     // Refused at the second Event, after the first has been written.
@@ -148,11 +156,12 @@ describe('the Durable Object', () => {
       Array.from({ length: 120 }, (_, index) => addPiece(owner, `Piece ${index.toString()}`)),
     );
     const id = await run(
-      owner.call('addEvent', {
+      owner.call('addPerformance', {
         name: 'Marathon',
         startsAt: new Date('2027-05-01T18:00:00Z'),
         endsAt: new Date('2027-05-02T18:00:00Z'),
         venue: '',
+        notes: '',
         isMajor: false,
         pieces,
       }),

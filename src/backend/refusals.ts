@@ -46,6 +46,12 @@ const invalidRules = [
   'stale-list',
   // A Voice Part's track needs a kind, and the Combined Track has none.
   'kind',
+  // Only a Performance can be major.
+  'not-a-performance',
+  // A note is too long, or is on a Performance's Piece.
+  'note',
+  // The day to repeat until is before the first, or makes too many.
+  'repeat',
   'label',
   'wrong-type',
   'too-large',
@@ -67,6 +73,8 @@ const takenRules = ['name', 'label', 'title-and-composer', 'name-and-start', 'al
 /** Something else already has it; `by` says what clashes. */
 export class Taken extends Schema.TaggedError<Taken>()('Taken', {
   by: Schema.Literals(takenRules),
+  /** The day that clashes, such as `Tue 2 Mar 2027`, when several were asked for together. */
+  on: Schema.optionalKey(Schema.String),
 }) {}
 
 /** It broke. The reason is logged where it happened and never sent to the app. */

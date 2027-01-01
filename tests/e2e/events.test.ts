@@ -59,6 +59,7 @@ test.describe('creating an Event', () => {
     const navigation = await openNavigation(page);
     await navigation.getByRole('button', { name: 'New Event' }).click();
     const dialog = page.getByRole('dialog', { name: 'New Event' });
+    await dialog.getByRole('button', { name: /^Performance/ }).click();
     await dialog.getByLabel('Name').fill(name);
     await dialog.getByLabel('Starts').fill('2030-05-01T19:00');
     await dialog.getByLabel('Ends').fill('2030-05-01T21:00');
@@ -340,7 +341,7 @@ const openPieceOverview = async (page: Page, id: string) => {
 };
 
 test.describe('the sidebar', () => {
-  test('lists upcoming Events first and past ones as archived', async ({ page, context }) => {
+  test('lists upcoming Events and leaves out past ones', async ({ page, context }) => {
     const [past, upcoming] = [`Was ${unique()}`, `Will ${unique()}`];
     await newEvent(past, [], '2020-01-01T18:00:00Z', '2020-01-01T20:00:00Z');
     await newEvent(upcoming, [], '2030-01-01T18:00:00Z', '2030-01-01T20:00:00Z');
@@ -351,7 +352,7 @@ test.describe('the sidebar', () => {
     const links = navigation
       .getByRole('link')
       .filter({ hasText: new RegExp(`${past}|${upcoming}`) });
-    await expect(links).toHaveText([new RegExp(upcoming), new RegExp(`${past}.*archived`)]);
+    await expect(links).toHaveText([new RegExp(upcoming)]);
     await expect(navigation.getByRole('button', { name: 'New Event' })).toHaveCount(0);
   });
 });
