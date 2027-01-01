@@ -44,6 +44,7 @@
   const detailOf = (choice: AddToPerformanceChoice): string =>
     [
       performanceWhen(choice.startsAt, choice.endsAt, choirTimeZone),
+      ...(choice.isMajor ? ['major'] : []),
       ...(choice.archived ? ['archived'] : []),
       ...(choice.alreadyIn ? ['already in it'] : []),
     ].join(' · ');

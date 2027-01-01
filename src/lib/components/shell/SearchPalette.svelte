@@ -8,6 +8,7 @@
   import type { SidebarEntry } from '../../core/performances';
   import type { PieceSummary } from '../../core/pieces';
   import { find } from '../../core/search';
+  import MajorBadge from '../ui/MajorBadge.svelte';
   import Btn from '../ui/Btn.svelte';
 
   const {
@@ -34,11 +35,12 @@
     [
       {
         name: 'Performances',
-        results: found.performances.map(({ id, name, venue }) => ({
+        results: found.performances.map(({ id, name, venue, isMajor }) => ({
           id,
           href: overviewLink(id),
           name,
           detail: venue,
+          isMajor,
         })),
       },
       {
@@ -48,6 +50,7 @@
           href: piecePath(id),
           name: title,
           detail: composer,
+          isMajor: false,
         })),
       },
     ].filter(({ results }) => results.length > 0),
@@ -131,7 +134,10 @@
                       href={result.href}
                       class="flex min-h-12 scroll-my-2 flex-col justify-center rounded-lg px-3 py-1.5 outline-none data-selected:bg-primary-100 dark:data-selected:bg-primary-500/15"
                     >
-                      <span class="truncate text-sm font-medium">{result.name}</span>
+                      <span class="flex items-center gap-2 text-sm font-medium">
+                        <span class="truncate">{result.name}</span>
+                        {#if result.isMajor}<MajorBadge />{/if}
+                      </span>
                       {#if result.detail !== ''}
                         <span class="truncate text-xs text-zinc-600 dark:text-zinc-400">
                           {result.detail}

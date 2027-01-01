@@ -58,10 +58,11 @@ export const formActions = {
     makeChoir: 'scoreMakeChoir',
     delete: 'scoreDelete',
   },
-  appearance: { set: 'set', reset: 'reset', timeZone: 'timeZone' },
+  appearance: { set: 'set', reset: 'reset', timeZone: 'timeZone', majorBanner: 'majorBanner' },
   performances: {
     create: 'create',
     update: 'update',
+    mark: 'mark',
     delete: 'delete',
     addPiece: 'addPiece',
     removePiece: 'removePiece',

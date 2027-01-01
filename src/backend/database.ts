@@ -2,9 +2,13 @@
 import { Effect, Schema } from 'effect';
 import { Migrator, SqlClient, type Statement } from 'effect/sql';
 import { initial } from './migrations/0001_initial';
+import { majorBanner } from './migrations/0002_major_banner';
 import { setOwnerEmails } from './owners';
 
-const migrations = Migrator.fromRecord({ '0001_initial': initial });
+const migrations = Migrator.fromRecord({
+  '0001_initial': initial,
+  '0002_major_banner': majorBanner,
+});
 
 /**
  * Brings the database up to date: runs the migrations it has not had, then sets the owner emails

@@ -234,6 +234,18 @@ const updatePerformance = method({
     }),
 });
 
+/** Marks a Performance major, or no longer. Any number may be. */
+const markPerformance = method({
+  access: 'update',
+  input: Schema.Struct({ id: PerformanceIdSchema, isMajor: Schema.Boolean }),
+  run: ({ id, isMajor }) =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* requirePerformance(id);
+      yield* sql`update performances set is_major = ${isMajor ? 1 : 0} where id = ${id}`;
+    }),
+});
+
 /** Adds a Piece to the end of each of these Performances, or to none if it is in one already. */
 const addPieceToPerformances = method({
   access: 'update',
@@ -309,6 +321,7 @@ export const performanceMethods = {
   performanceEntries,
   addPerformance,
   updatePerformance,
+  markPerformance,
   addPieceToPerformances,
   removePieceFromPerformance,
   reorderPerformance,

@@ -119,6 +119,39 @@ describe('editing a Performance', () => {
   });
 });
 
+describe('marking a Performance major', () => {
+  it('is off by default, needs update, and may be done to any number', async () => {
+    const choir = await newChoir();
+    const ids = [await choir.addPerformance(), await choir.addPerformance()] as const;
+    const marked = async () =>
+      (await valueOf(choir.librarian.call('performances'))).map(({ isMajor }) => isMajor);
+    const editor = await choir.singerHolding('update');
+
+    expect(await marked()).toEqual([false, false]);
+    for (const id of ids) await valueOf(editor.call('markPerformance', { id, isMajor: true }));
+    expect(await marked()).toEqual([true, true]);
+
+    for (const permission of ['read', 'append', 'delete'] as const) {
+      const other = await choir.singerHolding(permission);
+      expect(
+        await refusalOf(other.call('markPerformance', { id: ids[0], isMajor: false })),
+      ).toMatch(/^NotAllowed/);
+    }
+    expect(await marked()).toEqual([true, true]);
+
+    for (const id of ids) await valueOf(editor.call('markPerformance', { id, isMajor: false }));
+    expect(await marked()).toEqual([false, false]);
+  });
+
+  it('refuses one that is gone', async () => {
+    const { librarian } = await newChoir();
+
+    expect(await refusalOf(librarian.call('markPerformance', { id: gone(), isMajor: true }))).toBe(
+      'NotFound: Performance',
+    );
+  });
+});
+
 describe('a running order', () => {
   it('takes a Piece at the end of several Performances at once', async () => {
     const choir = await newChoir();

@@ -2,7 +2,11 @@ import { error } from '@sveltejs/kit';
 import { choirTimeZones } from '../../../../lib/core/choir-time';
 import type { ColourTheme } from '../../../../lib/core/colour-theme';
 import { formActions } from '../../../../lib/core/paths';
-import { chooseChoirTimeZone, loadChoirTimeZone } from '../../../../lib/shell/choir-time-zone';
+import {
+  chooseChoirTimeZone,
+  chooseMajorBanner,
+  loadPerformanceSettings,
+} from '../../../../lib/shell/choir-time-zone';
 import {
   chooseColourTheme,
   colourThemeMaxAge,
@@ -17,13 +21,13 @@ import type { Actions, PageServerLoad, RequestEvent } from './$types';
 
 export const load: PageServerLoad = async ({ locals: { services } }) => {
   // The setting, not the cookie: another Admin may have changed it since this one's cookie was set.
-  const [colourTheme, choirTimeZone] = await Promise.all([
+  const [colourTheme, settings] = await Promise.all([
     valueOrNull(services, loadColourTheme),
-    valueOrNull(services, loadChoirTimeZone),
+    valueOrNull(services, loadPerformanceSettings),
   ]);
-  if (colourTheme === null || choirTimeZone === null)
+  if (colourTheme === null || settings === null)
     error(503, 'The Appearance settings could not be loaded. Try again in a moment.');
-  return { colourTheme, choirTimeZone, choirTimeZones: choirTimeZones() };
+  return { colourTheme, ...settings, choirTimeZones: choirTimeZones() };
 };
 
 /** Sets this Admin's own cookie too, so they see the new theme at once. */
@@ -38,6 +42,7 @@ export const actions: Actions = {
   [formActions.appearance.set]: (event) =>
     action(chooseColourTheme, adminMessage, remember(event))(event),
   [formActions.appearance.timeZone]: action(chooseChoirTimeZone, adminMessage),
+  [formActions.appearance.majorBanner]: action(chooseMajorBanner, adminMessage),
   [formActions.appearance.reset]: (event) =>
     action(resetColourTheme, adminMessage, remember(event))(event),
 };

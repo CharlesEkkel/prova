@@ -1,11 +1,11 @@
 <script lang="ts">
   // A Performance's management actions, by right-click or the ⋯ button, wherever it appears: Edit
-  // (name, times, venue) for a Singer with `update` and Delete for one with `delete`. It owns their
+  // (name, times, venue) and marking it major for a Singer with `update`, and Delete for one with `delete`. It owns their
   // dialogs, so the Overview and Home offer the same actions the same way.
   import { enhance } from '$app/forms';
   import { AlertDialog } from 'bits-ui';
-  import { Pencil, Trash } from '@lucide/svelte';
-  import type { Snippet } from 'svelte';
+  import { Pencil, Star, StarOff, Trash } from '@lucide/svelte';
+  import { tick, type Snippet } from 'svelte';
   import type { ChoirTimeZone } from '../../core/choir-time';
   import { formActions, performanceActionPath } from '../../core/paths';
   import {
@@ -43,6 +43,11 @@
   let deleting = $state(false);
   let deleteProblem = $state<string | undefined>(undefined);
 
+  let markForm = $state<HTMLFormElement | null>(null);
+  let markProblem = $state<string | undefined>(undefined);
+  // What the chosen action asked for, so a second click before the page refreshes cannot undo it.
+  let major = $state<'yes' | 'no'>('yes');
+
   const menu = $derived([
     ...(actions.includes('edit')
       ? [
@@ -52,6 +57,20 @@
             icon: Pencil,
             run: () => {
               editing = true;
+            },
+          },
+        ]
+      : []),
+    ...(actions.includes('major')
+      ? [
+          {
+            key: 'major',
+            label: performance.isMajor ? 'Unmark as major' : 'Mark as major',
+            icon: performance.isMajor ? StarOff : Star,
+            run: async () => {
+              major = performance.isMajor ? 'no' : 'yes';
+              await tick();
+              markForm?.requestSubmit();
             },
           },
         ]
@@ -89,6 +108,40 @@
 <ManageMenu actions={menu} label="Actions for {performance.name}" {align} {overlay}>
   {@render children()}
 </ManageMenu>
+
+<form
+  bind:this={markForm}
+  method="POST"
+  action={performanceActionPath(formActions.performances.mark)}
+  {@attach enhance(
+    submitPerformanceForm((outcome) => {
+      markProblem = outcome.ok ? undefined : outcome.problem;
+    }),
+  )}
+  class="hidden"
+>
+  <input type="hidden" name="performance" value={performance.id} />
+  <input type="hidden" name="major" value={major} />
+</form>
+
+<Modal
+  open={markProblem !== undefined}
+  onClose={() => {
+    markProblem = undefined;
+  }}
+  title="{performance.name} was not changed"
+>
+  <AlertMessage>{markProblem}</AlertMessage>
+  {#snippet footer()}
+    <Btn
+      onclick={() => {
+        markProblem = undefined;
+      }}
+    >
+      OK
+    </Btn>
+  {/snippet}
+</Modal>
 
 <PerformanceFormDialog
   open={editing}

@@ -11,12 +11,16 @@ import {
   performanceWhen,
   addToPerformanceChoices,
   homeTimeline,
+  majorBannerOf,
+  upcomingWith,
   startsIn,
   pieceRowActionsFor,
   sidebarPerformances,
   type PerformanceId,
   type SidebarPerformance,
 } from './performances';
+import { defaultChoirTimeZone } from './choir-time';
+import { pieceIdOf } from './pieces';
 
 const at = (iso: string) => new Date(iso);
 const now = at('2026-10-10T12:00:00Z');
@@ -173,8 +177,12 @@ describe('who sees which Performance actions', () => {
 
   it('shows Edit for update and Delete for delete, and nothing for read or append alone', () => {
     expect(performanceActionsFor(['read', 'append'])).toEqual([]);
-    expect(performanceActionsFor(['read', 'update'])).toEqual(['edit']);
-    expect(performanceActionsFor(['read', 'update', 'delete'])).toEqual(['edit', 'delete']);
+    expect(performanceActionsFor(['read', 'update'])).toEqual(['edit', 'major']);
+    expect(performanceActionsFor(['read', 'update', 'delete'])).toEqual([
+      'edit',
+      'major',
+      'delete',
+    ]);
   });
 
   it('shows Add to a Performance, Remove and reordering only with update', () => {
@@ -182,6 +190,76 @@ describe('who sees which Performance actions', () => {
     expect(mayChangeRunningOrder(['read', 'update'])).toBe(true);
     expect(pieceRowActionsFor(['read', 'append', 'delete'])).toEqual([]);
     expect(pieceRowActionsFor(['read', 'update'])).toEqual(['remove']);
+  });
+});
+
+describe('majorBannerOf', () => {
+  const past = performance('past', '2026-09-01T09:00Z', '2026-09-01T11:00Z', true);
+  const justOver = performance('just over', '2026-10-10T09:00Z', '2026-10-10T12:00Z', true);
+  const underWay = performance('under way', '2026-10-10T11:00Z', '2026-10-10T13:00Z', true);
+  const soon = performance('soon', '2026-10-13T09:00Z', '2026-10-13T11:00Z', true);
+  const later = performance('later', '2026-12-01T09:00Z', '2026-12-01T11:00Z', true);
+  const sooner = performance('sooner, not major', '2026-10-11T09:00Z', '2026-10-11T11:00Z');
+
+  it.each([
+    ['the closest of several', [later, soon], 'soon'],
+    ['one in progress before one to come', [soon, underWay], 'under way'],
+    ['none that is over, even just now', [past, justOver, later], 'later'],
+    ['none that is not major, however close', [sooner, later], 'later'],
+    ['nothing when all the major ones are over', [past, sooner], undefined],
+    ['nothing when there are none', [], undefined],
+  ])('shows %s', (_, performances, shown) => {
+    expect(majorBannerOf(performances, now, defaultChoirTimeZone, null)?.name).toBe(shown);
+  });
+
+  it('says which day it starts and how soon', () => {
+    expect(majorBannerOf([soon], now, defaultChoirTimeZone, null)).toEqual({
+      id: soon.id,
+      name: 'soon',
+      day: 'Tue 13 Oct 2026',
+      startsIn: 'In 3 days',
+    });
+  });
+});
+
+describe('how long before a Major Performance the banner starts', () => {
+  const inTwoWeeks = performance('two weeks', '2026-10-24T20:00Z', '2026-10-24T22:00Z', true);
+  const aDayMore = performance('a day more', '2026-10-25T00:30Z', '2026-10-25T02:00Z', true);
+  const underWay = performance('under way', '2026-10-09T11:00Z', '2026-10-11T13:00Z', true);
+  const today = performance('today', '2026-10-10T20:00Z', '2026-10-10T21:00Z', true);
+
+  it.each([
+    ['on the last day it counts, whatever the hour', inTwoWeeks, 14, true],
+    ['not a day sooner', aDayMore, 14, false],
+    ['however far away when always shown', aDayMore, null, true],
+    ['on the day alone with none before', today, 0, true],
+    ['while it is in progress', underWay, 0, true],
+  ])('shows it %s', (_, major, daysBefore, shown) => {
+    const banner = majorBannerOf([major], now, defaultChoirTimeZone, daysBefore);
+    expect(banner !== null).toBe(shown);
+  });
+});
+
+describe('upcomingWith', () => {
+  it('gives the upcoming Performances that hold the Piece, soonest first', () => {
+    const [piece, other] = [pieceIdOf(idFor('piece')), pieceIdOf(idFor('other'))];
+    if (piece === null || other === null) throw new Error('the test ids are not ids');
+    const old = performance('old', '2026-01-01T19:00Z', '2026-01-01T21:00Z');
+    const soon = performance('soon', '2026-10-20T19:00Z', '2026-10-20T21:00Z');
+    const later = performance('later', '2026-12-01T19:00Z', '2026-12-01T21:00Z');
+    const without = performance('without', '2026-11-01T19:00Z', '2026-11-01T21:00Z');
+    const entries = [
+      ...[later, old, soon].map(({ id }) => ({ pieceId: piece, performanceId: id })),
+      { pieceId: other, performanceId: without.id },
+    ];
+
+    const shown = upcomingWith(
+      piece,
+      entries,
+      sidebarPerformances([later, without, old, soon], now),
+    );
+
+    expect(shown.map(({ name }) => name)).toEqual(['soon', 'later']);
   });
 });
 

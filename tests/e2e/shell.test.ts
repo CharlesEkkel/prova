@@ -141,16 +141,6 @@ test.describe('the app shell', () => {
     expect(sizes.filter(({ width, height }) => width < 44 || height < 44)).toEqual([]);
   });
 
-  test('keeps a slot for the Major Performance banner across the top', async ({
-    page,
-    context,
-  }) => {
-    await signInAsApprovedSinger(context);
-    await page.goto('/');
-
-    await expect(page.locator('#major-performance-banner')).toBeAttached();
-  });
-
   test('offers no controls whose pages do not exist yet', async ({ page, context }) => {
     await signInAsApprovedSinger(context);
     await page.goto('/');

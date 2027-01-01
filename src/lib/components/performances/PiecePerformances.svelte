@@ -6,6 +6,8 @@
   import { overviewLink } from '../../core/paths';
   import { performanceWhen, type SidebarEntry } from '../../core/performances';
 
+  import MajorBadge from '../ui/MajorBadge.svelte';
+
   const {
     performances,
     choirTimeZone,
@@ -26,6 +28,7 @@
           >
             {performance.name}
           </a>
+          {#if performance.isMajor}<MajorBadge />{/if}
           <span class="text-sm text-zinc-500">
             {performanceWhen(
               performance.startsAt,

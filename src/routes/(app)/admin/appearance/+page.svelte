@@ -2,6 +2,7 @@
   import { enhance } from '$app/forms';
   import { Check } from '@lucide/svelte';
   import AlertMessage from '../../../../lib/components/AlertMessage.svelte';
+  import CheckRow from '../../../../lib/components/ui/CheckRow.svelte';
   import Btn from '../../../../lib/components/ui/Btn.svelte';
   import { card, fieldLabel, hint, input } from '../../../../lib/components/ui/styles';
   import {
@@ -12,9 +13,14 @@
     themeColours,
   } from '../../../../lib/core/colour-theme';
   import { actionPath, formActions } from '../../../../lib/core/paths';
+  import { majorBannerMaxDays } from '../../../../lib/core/performances';
   import type { ActionData, PageData } from './$types';
 
   const { data, form }: { readonly data: PageData; readonly form: ActionData } = $props();
+
+  // Kept while the form is being changed; the days come back if Always is ticked and then unticked.
+  let alwaysShown = $derived(data.majorBannerDays === null);
+  const usualBannerDays = 14;
 
   const gradientOf = (theme: ColourTheme): string => {
     const { background_color, theme_color } = themeColours(theme);
@@ -100,6 +106,48 @@
     <p class={hint}>
       Every Performance time is entered and shown in this zone, whatever a Singer’s device says.
       Changing it moves no Performance; it changes how their times read.
+    </p>
+  </form>
+
+  <form
+    method="POST"
+    action={actionPath(formActions.appearance.majorBanner)}
+    {@attach enhance(() => async ({ update }) => {
+      await update({ reset: false });
+    })}
+    class="mt-6 flex flex-col gap-2"
+  >
+    <label for="major-banner-days" class={fieldLabel}>
+      Days before a Major Performance to show its banner
+    </label>
+    <div class="flex flex-wrap items-center gap-2">
+      <input
+        id="major-banner-days"
+        name="days"
+        type="number"
+        min="0"
+        max={majorBannerMaxDays}
+        step="1"
+        required
+        disabled={alwaysShown}
+        class="{input} max-w-28 disabled:opacity-40"
+        value={data.majorBannerDays ?? usualBannerDays}
+      />
+      <CheckRow
+        id="major-banner-always"
+        name="always"
+        value="on"
+        checked={alwaysShown}
+        onChange={(always: boolean) => {
+          alwaysShown = always;
+        }}
+        title="Always show it"
+        detail="However far away it is."
+      />
+      <Btn type="submit" variant="outline" size="sm">Save banner</Btn>
+    </div>
+    <p class={hint}>
+      The banner names the closest upcoming Major Performance at the top of every screen.
     </p>
   </form>
 </div>

@@ -37,7 +37,7 @@ The one time zone the whole choir's Performance times are entered and shown in, 
 _Avoid_: Local time, device time zone
 
 **Major Performance**:
-A Performance the choir singles out. Any number can be major. Each is highlighted wherever Performances appear, and a banner on every screen shows the closest upcoming one (the earliest start among those not yet ended), so it is always one tap away. A Singer with `update` marks it, or a Singer with `append` when first creating the Performance.
+A Performance the choir singles out. Any number can be major. Each is highlighted wherever Performances appear, and a banner on every screen shows the closest upcoming one (the earliest start among those not yet ended) once it is near, two weeks ahead unless a Singer with `manage-users` sets another number of days or has it always show. A Singer with `update` marks it, or a Singer with `append` when first creating the Performance.
 _Avoid_: Featured, pinned, headline
 
 **Performance Overview**:
