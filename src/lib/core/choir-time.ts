@@ -83,16 +83,35 @@ export const localDateTimeOf = (raw: string): LocalDateTime | null => {
 
 const pad = (value: number): string => String(value).padStart(2, '0');
 
+/**
+ * A formatter for each zone with these options, made once. Making one costs far more than using it,
+ * and a page shows dozens of dates.
+ */
+export const formatterFor = (
+  options: Readonly<Intl.DateTimeFormatOptions>,
+): ((zone: ChoirTimeZone) => Intl.DateTimeFormat) => {
+  const made = new Map<ChoirTimeZone, Intl.DateTimeFormat>();
+  return (zone) => {
+    const known = made.get(zone);
+    if (known !== undefined) return known;
+    const formatter = new Intl.DateTimeFormat('en-GB', { ...options, timeZone: zone });
+    // eslint-disable-next-line functional/immutable-data -- a cache: callers cannot tell it is there
+    made.set(zone, formatter);
+    return formatter;
+  };
+};
+
+const clockFormatter = formatterFor({
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
 const partsIn = (moment: Date, zone: ChoirTimeZone): Fields => {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: zone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(moment);
+  const parts = clockFormatter(zone).formatToParts(moment);
   const part = (type: Intl.DateTimeFormatPartTypes): number =>
     Number(parts.find((candidate) => candidate.type === type)?.value ?? 0);
   return {

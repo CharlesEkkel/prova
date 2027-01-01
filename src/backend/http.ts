@@ -5,8 +5,11 @@ import { parse, stringify } from 'devalue';
 import type { BackendRpc } from './backend';
 import type { Reply } from './dispatch';
 
-/** Carries what goes with a file's bytes, which have the body to themselves. */
-const detailsHeader = 'prova-details';
+/**
+ * Carries what goes with a file's bytes, which have the body to themselves. An upload's holds the
+ * session token, and Cloudflare's logs hide only a header with a word like `auth` in its name.
+ */
+export const detailsHeader = 'prova-auth-details';
 
 // Header values are limited to ASCII, and labels are not.
 const toHeader = (value: unknown): string => encodeURIComponent(stringify(value));

@@ -14,3 +14,8 @@ build
 # Claude Code: throwaway git worktrees (full nested checkouts) and personal permissions
 .claude/worktrees/
 .claude/settings.local.json
+
+# Terraform: what it last saw, and the values for this choir. The lock file is checked in.
+/infra/.terraform/
+/infra/*.tfstate*
+/infra/*.tfvars
