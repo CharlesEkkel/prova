@@ -96,8 +96,10 @@
         variant="soft"
         onclick={() => {
           openDialog({ kind: 'new' });
-        }}><Plus class="size-4" /> New Piece</Btn
+        }}
       >
+        <Plus class="size-4" /> New Piece
+      </Btn>
     {/if}
   </div>
 
@@ -107,7 +109,7 @@
 
   <ul class="flex flex-col gap-2" aria-label="Pieces">
     {#each data.pieces as piece (piece.id)}
-      {@const rowActions = actionsOf(piece)}
+      {const rowActions = $derived(actionsOf(piece))}
       <li data-testid="piece">
         <div class="{card} {rowActions.length === 0 ? '' : 'pr-1'}">
           {#if rowActions.length === 0}
@@ -153,7 +155,7 @@
       id="delete-piece-form"
       method="POST"
       action={actionPath(formActions.pieces.delete)}
-      use:enhance={closeIfDone}
+      {@attach enhance(closeIfDone)}
     >
       <input type="hidden" name="piece" value={current.piece.id} />
     </form>

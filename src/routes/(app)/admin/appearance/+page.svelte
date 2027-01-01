@@ -32,10 +32,10 @@
     a change at once; everyone else picks it up within an hour.
   </p>
 
-  <form method="POST" action={actionPath(formActions.appearance.set)} use:enhance>
+  <form method="POST" action={actionPath(formActions.appearance.set)} {@attach enhance()}>
     <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3">
       {#each colourThemes as theme (theme)}
-        {@const chosen = theme === data.colourTheme}
+        {const chosen = $derived(theme === data.colourTheme)}
         <li>
           <button
             type="submit"
@@ -69,22 +69,23 @@
     </ul>
   </form>
 
-  <form method="POST" action={actionPath(formActions.appearance.reset)} use:enhance>
+  <form method="POST" action={actionPath(formActions.appearance.reset)} {@attach enhance()}>
     <Btn
       type="submit"
       variant="outline"
       size="sm"
-      disabled={data.colourTheme === defaultColourTheme}>Reset to the default</Btn
+      disabled={data.colourTheme === defaultColourTheme}
     >
+      Reset to the default
+    </Btn>
   </form>
 
   <form
     method="POST"
     action={actionPath(formActions.appearance.timeZone)}
-    use:enhance={() =>
-      async ({ update }) => {
-        await update({ reset: false });
-      }}
+    {@attach enhance(() => async ({ update }) => {
+      await update({ reset: false });
+    })}
     class="mt-6 flex flex-col gap-2"
   >
     <label for="choir-time-zone" class={fieldLabel}>Choir Time Zone</label>

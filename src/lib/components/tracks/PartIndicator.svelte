@@ -66,15 +66,19 @@
             value={part.id}
             aria-label={part.name}
             disabled={!voicePartIds.has(part.id)}
-            class={item}>{part.shortLabel}</ToggleGroup.Item
+            class={item}
           >
+            {part.shortLabel}
+          </ToggleGroup.Item>
         {/each}
         <ToggleGroup.Item
           value={combinedKey}
           aria-label="All parts (the Combined Track)"
           disabled={!hasCombined}
-          class="{item} flex-[1.4]!">{combinedTrackLabel}</ToggleGroup.Item
+          class="{item} flex-[1.4]!"
         >
+          {combinedTrackLabel}
+        </ToggleGroup.Item>
       </ToggleGroup.Root>
       <p class="mt-2 text-xs text-zinc-500">
         This only changes what plays now. Parts without a track on this Piece are dimmed.

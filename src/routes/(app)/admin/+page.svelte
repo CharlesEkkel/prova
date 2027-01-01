@@ -76,8 +76,9 @@
       {#if pending.length > 0}
         <span
           class="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800"
-          >{pending.length}</span
         >
+          {pending.length}
+        </span>
       {/if}
     </h2>
     <p class="mb-3 text-sm text-zinc-500">
@@ -102,16 +103,20 @@
               disabled={!canChangeSinger(held, singer)}
               onclick={() => {
                 dialog.open({ kind: 'approve', singer });
-              }}>Approve</Btn
+              }}
             >
+              Approve
+            </Btn>
             <Btn
               size="sm"
               variant="ghost"
               disabled={!canChangeSinger(held, singer)}
               onclick={() => {
                 dialog.open({ kind: 'decline', singer });
-              }}>Decline</Btn
+              }}
             >
+              Decline
+            </Btn>
           </div>
         </li>
       {:else}
@@ -167,7 +172,7 @@
       id="edit-roles-form"
       method="POST"
       action={actionPath(formActions.singers.setRoles)}
-      use:enhance={closeIfDone}
+      {@attach enhance(closeIfDone)}
       class="flex flex-col gap-3"
     >
       <input type="hidden" name="singer" value={current.singer.id} />
@@ -197,7 +202,7 @@
       id="remove-form"
       method="POST"
       action={actionPath(formActions.singers.remove)}
-      use:enhance={closeIfDone}
+      {@attach enhance(closeIfDone)}
     >
       <input type="hidden" name="singer" value={current.singer.id} />
     </form>

@@ -37,7 +37,7 @@
 
   <nav class="mt-2 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto" aria-label="Main">
     {#each mainNavigation(shell.showAdminLink) as item (item.key)}
-      {@const Icon = iconFor(item.key)}
+      {const Icon = $derived(iconFor(item.key))}
       <a
         href={item.path}
         class={link(isActive(item, path))}

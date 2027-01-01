@@ -47,7 +47,7 @@
       id="{uid}-form"
       method="POST"
       action={actionPath(action)}
-      use:enhance={closeIfDone}
+      {@attach enhance(closeIfDone)}
       class="flex flex-col gap-4"
     >
       <input type="hidden" name={idField} value={target.id} />

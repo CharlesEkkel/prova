@@ -99,11 +99,12 @@
   <Collapsible.Content class="flex flex-col gap-1 px-4 pb-4">
     <ul class="flex flex-col" aria-label="Practice Tracks">
       {#each tracks as track (track.id)}
-        {@const rowActions = actionsOf(track)}
-        {@const partName =
+        {const rowActions = $derived(actionsOf(track))}
+        {const partName = $derived(
           track.source.type === 'part' && track.label !== ''
             ? sourceName(track.source, nameOf)
-            : ''}
+            : '',
+        )}
         <li data-testid="track">
           {#if rowActions.length === 0}
             <TrackRow {track} title={titleOf(track)} {partName} />

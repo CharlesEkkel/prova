@@ -60,7 +60,7 @@
       id="{uid}-form"
       method="POST"
       action={performanceActionPath(formActions.performances.addPiece)}
-      use:enhance={submitPerformanceForm(done)}
+      {@attach enhance(submitPerformanceForm(done))}
       class="flex flex-col gap-1"
     >
       <input type="hidden" name="piece" value={pieceId} />

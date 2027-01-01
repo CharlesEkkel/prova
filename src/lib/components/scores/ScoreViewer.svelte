@@ -170,8 +170,9 @@
         {/if}
         <Dialog.Close>
           {#snippet child({ props })}
-            <Btn variant="ghost" size="icon" aria-label="Close" {...props}><X class="size-5" /></Btn
-            >
+            <Btn variant="ghost" size="icon" aria-label="Close" {...props}>
+              <X class="size-5" />
+            </Btn>
           {/snippet}
         </Dialog.Close>
       </header>
@@ -226,9 +227,9 @@
           {#if player.started}
             <PlayerControls {player} />
           {:else}
-            <Btn onclick={onStart} class="self-center"
-              ><Play class="size-5 fill-current" /> Start</Btn
-            >
+            <Btn onclick={onStart} class="self-center">
+              <Play class="size-5 fill-current" /> Start
+            </Btn>
           {/if}
         </footer>
       {/if}

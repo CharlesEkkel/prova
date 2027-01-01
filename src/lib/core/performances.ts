@@ -196,7 +196,7 @@ export const performanceWhen = (startsAt: Date, endsAt: Date, zone: ChoirTimeZon
 
 /** A Performance's heading line: when it is, then its venue if it has one. */
 export const performanceWhenAndWhere = (
-  { startsAt, endsAt, venue }: Pick<PerformanceDetails, 'startsAt' | 'endsAt' | 'venue'>,
+  { startsAt, endsAt, venue }: Readonly<Pick<PerformanceDetails, 'startsAt' | 'endsAt' | 'venue'>>,
   zone: ChoirTimeZone,
 ): string =>
   [performanceWhen(startsAt, endsAt, zone), ...(venue === '' ? [] : [venue])].join(' · ');

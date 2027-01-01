@@ -49,9 +49,9 @@
 </div>
 <div class="flex items-center justify-center gap-2 sm:gap-4">
   {#if onPrevious !== undefined}
-    <Btn variant="ghost" size="icon" aria-label="Previous Piece" onclick={onPrevious}
-      ><SkipBack class="size-5" /></Btn
-    >
+    <Btn variant="ghost" size="icon" aria-label="Previous Piece" onclick={onPrevious}>
+      <SkipBack class="size-5" />
+    </Btn>
   {/if}
   <Btn
     variant="ghost"
@@ -59,8 +59,10 @@
     aria-label="Back 10 seconds"
     onclick={() => {
       player.skipBy(-10);
-    }}><RotateCcw class="size-5" /></Btn
+    }}
   >
+    <RotateCcw class="size-5" />
+  </Btn>
   <Btn
     size="icon"
     class="size-14!"
@@ -75,11 +77,13 @@
     aria-label="Forward 10 seconds"
     onclick={() => {
       player.skipBy(10);
-    }}><RotateCw class="size-5" /></Btn
+    }}
   >
+    <RotateCw class="size-5" />
+  </Btn>
   {#if onNext !== undefined}
-    <Btn variant="ghost" size="icon" aria-label="Next Piece" onclick={onNext}
-      ><SkipForward class="size-5" /></Btn
-    >
+    <Btn variant="ghost" size="icon" aria-label="Next Piece" onclick={onNext}>
+      <SkipForward class="size-5" />
+    </Btn>
   {/if}
 </div>

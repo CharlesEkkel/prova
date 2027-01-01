@@ -44,8 +44,10 @@
         class={menuEntry}
         onSelect={() => {
           signOutForm?.requestSubmit();
-        }}>Sign out</DropdownMenu.Item
+        }}
       >
+        Sign out
+      </DropdownMenu.Item>
     </DropdownMenu.Content>
   </DropdownMenu.Portal>
 </DropdownMenu.Root>

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Music } from '@lucide/svelte';
+  import { EighthNotes } from '@lucide/svelte';
 
   const { size = 'md' }: { readonly size?: 'sm' | 'md' } = $props();
 </script>
@@ -9,5 +9,5 @@
     ? 'size-7 rounded-lg'
     : 'size-8 rounded-xl'}"
 >
-  <Music size={16} aria-hidden="true" />
+  <EighthNotes size={16} aria-hidden="true" />
 </div>

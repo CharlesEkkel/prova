@@ -183,8 +183,10 @@
             <Btn
               onclick={() => {
                 move({ type: 'restart' });
-              }}><RotateCcw class="size-5" /> Play it again</Btn
+              }}
             >
+              <RotateCcw class="size-5" /> Play it again
+            </Btn>
             <Btn href={overview} variant="outline">Back to the Overview</Btn>
           </div>
         </div>
@@ -235,9 +237,9 @@
               <Btn variant="outline" onclick={toNext}>Continue to next Piece</Btn>
             </div>
           {:else if player.blocked}
-            <Btn onclick={playCurrent} class="self-start"
-              ><Play class="size-5 fill-current" /> Start</Btn
-            >
+            <Btn onclick={playCurrent} class="self-start">
+              <Play class="size-5 fill-current" /> Start
+            </Btn>
           {/if}
 
           {#if track !== undefined}

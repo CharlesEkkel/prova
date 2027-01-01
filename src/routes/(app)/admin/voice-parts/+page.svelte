@@ -4,6 +4,7 @@
   import { Pencil, Plus, Trash } from '@lucide/svelte';
   import { tick } from 'svelte';
   import { flip } from 'svelte/animate';
+  import { fromAction } from 'svelte/attachments';
   import { dragHandle, dragHandleZone, type DndEvent } from 'svelte-dnd-action';
   import AlertMessage from '../../../../lib/components/AlertMessage.svelte';
   import { createDialogState } from '../../../../lib/components/dialog-state.svelte';
@@ -122,15 +123,17 @@
       variant="soft"
       onclick={() => {
         openDialog({ kind: 'new' });
-      }}><Plus class="size-4" /> New Voice Part</Btn
+      }}
     >
+      <Plus class="size-4" /> New Voice Part
+    </Btn>
   </div>
 
   <form
     bind:this={reorderForm}
     method="POST"
     action={actionPath(formActions.voiceParts.reorder)}
-    use:enhance
+    {@attach enhance()}
     class="hidden"
   >
     {#each items as part (part.id)}
@@ -141,7 +144,11 @@
   <ul
     class="flex flex-col gap-2"
     aria-label="Voice Parts"
-    use:dragHandleZone={{ items: [...items], flipDurationMs, dropTargetStyle: {} }}
+    {@attach fromAction(dragHandleZone, () => ({
+      items: [...items],
+      flipDurationMs,
+      dropTargetStyle: {},
+    }))}
     onconsider={onConsider}
     onfinalize={onFinalize}
   >
@@ -151,7 +158,7 @@
           <ManageMenu actions={actionsOf(part)} label="Actions for {part.name}">
             <div class="flex items-center gap-1 pr-3">
               <span
-                use:dragHandle
+                {@attach fromAction(dragHandle)}
                 aria-label="Drag to reorder {part.name}"
                 class="grid size-11 shrink-0 cursor-grab touch-none place-items-center text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300"
               >
@@ -164,8 +171,9 @@
               </span>
               <span
                 class="grid min-w-10 place-items-center rounded-lg bg-primary-100 px-2 py-1 text-sm font-semibold text-primary-800 dark:bg-primary-500/15 dark:text-primary-200"
-                >{part.shortLabel}</span
               >
+                {part.shortLabel}
+              </span>
               <span class="min-w-0 py-2">
                 <span class="block truncate font-medium">{part.name}</span>
                 <span class="block text-xs text-zinc-500">
@@ -193,7 +201,7 @@
       action={actionPath(
         current.kind === 'new' ? formActions.voiceParts.add : formActions.voiceParts.update,
       )}
-      use:enhance={closeIfDone}
+      {@attach enhance(closeIfDone)}
       class="flex flex-col gap-5"
     >
       {#if current.kind === 'edit'}
@@ -253,7 +261,7 @@
       id="remove-form"
       method="POST"
       action={actionPath(formActions.voiceParts.remove)}
-      use:enhance={closeIfDone}
+      {@attach enhance(closeIfDone)}
     >
       <input type="hidden" name="part" value={current.part.id} />
     </form>

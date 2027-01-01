@@ -10,6 +10,7 @@
   import { ChevronRight, Trash, X } from '@lucide/svelte';
   import { onMount, tick } from 'svelte';
   import { flip } from 'svelte/animate';
+  import { fromAction } from 'svelte/attachments';
   import { dragHandle, dragHandleZone, type DndEvent } from 'svelte-dnd-action';
   import type { ChoirTimeZone } from '../../core/choir-time';
   import {
@@ -178,8 +179,10 @@
           </div>
           <Dialog.Close
             class="grid size-11 shrink-0 place-items-center rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800"
-            aria-label="Close"><X class="size-5" /></Dialog.Close
+            aria-label="Close"
           >
+            <X class="size-5" />
+          </Dialog.Close>
         </div>
 
         <div class="flex-1 overflow-y-auto px-5 pb-5">
@@ -217,7 +220,7 @@
             bind:this={reorderForm}
             method="POST"
             action={performanceActionPath(formActions.performances.reorder)}
-            use:enhance={submitPerformanceForm(showProblem)}
+            {@attach enhance(submitPerformanceForm(showProblem))}
             class="hidden"
           >
             <input type="hidden" name="performance" value={overview.id} />
@@ -229,7 +232,7 @@
             bind:this={removeForm}
             method="POST"
             action={performanceActionPath(formActions.performances.removePiece)}
-            use:enhance={submitPerformanceForm(showProblem)}
+            {@attach enhance(submitPerformanceForm(showProblem))}
             class="hidden"
           >
             <input type="hidden" name="performance" value={overview.id} />
@@ -239,17 +242,17 @@
           <ol
             class="divide-y divide-zinc-100 dark:divide-zinc-800"
             aria-label="Pieces in {overview.name}"
-            use:dragHandleZone={{
+            {@attach fromAction(dragHandleZone, () => ({
               items: [...items],
               flipDurationMs,
               dropTargetStyle: {},
               dragDisabled: !mayChangeOrder,
-            }}
+            }))}
             onconsider={onConsider}
             onfinalize={onFinalize}
           >
             {#each items as piece, index (piece.id)}
-              {@const entry = entryOf.get(piece.id)}
+              {const entry = $derived(entryOf.get(piece.id))}
               <li
                 animate:flip={{ duration: flipDurationMs }}
                 class={entry?.kind === 'skip' ? 'opacity-50' : ''}
@@ -258,7 +261,7 @@
                   <div class="flex items-center gap-1">
                     {#if mayChangeOrder}
                       <span
-                        use:dragHandle
+                        {@attach fromAction(dragHandle)}
                         aria-label="Drag to reorder {piece.title}"
                         class="grid size-11 shrink-0 cursor-grab touch-none place-items-center text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300"
                       >

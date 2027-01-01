@@ -11,13 +11,17 @@ How Prova guards against compromised npm packages and CI actions.
 - **`trustPolicy: no-downgrade`.** Install fails if a package's publish provenance is weaker than an earlier version's.
 - **`blockExoticSubdeps`.** Transitive dependencies cannot come from git or tarball URLs.
 - **Build scripts are allow-listed.** Only the packages in `allowBuilds` may run install scripts.
-- **CI.** Actions are pinned to commit SHAs (Dependabot updates them), the workflow token is read-only, and `pnpm audit --prod --audit-level=high` blocks merges. A full audit prints to the job summary without blocking.
+- **CI.** Actions are pinned to commit SHAs (Dependabot updates them), the CI workflow's token is read-only, and `pnpm audit --prod --audit-level=high` blocks merges. A full audit prints to the job summary without blocking.
 - **GitHub.** Secret scanning with push protection, Dependabot alerts and security updates are enabled, and `main` is protected by a ruleset.
 
 ## Overrides
 
-`overrides` in `pnpm-workspace.yaml` force patched versions of dev-only dependencies (`sharp`, `deepmerge-ts`). Remove each once the upstream range allows the patched version.
+`overrides` in `pnpm-workspace.yaml` force patched versions of dev-only dependencies (`deepmerge-ts`, `ws`). Remove each once the upstream range allows the patched version.
+
+## Updates that merge themselves
+
+Dependabot's minor and patch updates merge without review once the required checks pass (`.github/workflows/dependabot-merge.yml`). They have already waited 7 days. Majors are reviewed by a person. That workflow is the only one with a write token, and it never checks out or runs the pull request's code.
 
 ## Known advisories
 
-- `source-map-js` 1.2.1 (high, dev-only build tooling via `postcss` and Tailwind). The patched 1.2.2 was published 2026-09-30 and clears the 7-day delay on 2026-10-07; Dependabot will propose it, or add an override then.
+- `minimatch` 11.0.23 (moderate, dev-only, through ESLint). The patched 11.0.25 clears the 7-day delay on 2027-01-01; the next update picks it up.

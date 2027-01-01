@@ -33,8 +33,10 @@
         size="sm"
         onclick={() => {
           creatingPerformance = true;
-        }}><Plus class="size-4" aria-hidden="true" /> New Performance</Btn
+        }}
       >
+        <Plus class="size-4" aria-hidden="true" /> New Performance
+      </Btn>
     {/if}
   </div>
 
@@ -62,12 +64,12 @@
                   class="flex min-h-14 items-center justify-between gap-3 rounded-xl px-3 opacity-60 transition hover:bg-zinc-100 hover:opacity-100 dark:hover:bg-zinc-900"
                 >
                   <span class="min-w-0">
-                    <span class="block text-xs text-zinc-500"
-                      >{dayIn(performance.startsAt, data.choirTimeZone)}</span
-                    >
-                    <span class="flex items-center gap-2 font-medium"
-                      >{performance.name}{#if performance.isMajor}<MajorBadge />{/if}</span
-                    >
+                    <span class="block text-xs text-zinc-500">
+                      {dayIn(performance.startsAt, data.choirTimeZone)}
+                    </span>
+                    <span class="flex items-center gap-2 font-medium">
+                      {performance.name}{#if performance.isMajor}<MajorBadge />{/if}
+                    </span>
                   </span>
                   <ChevronRight class="size-4 shrink-0 text-zinc-400" aria-hidden="true" />
                 </a>

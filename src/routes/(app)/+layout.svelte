@@ -71,8 +71,10 @@
         aria-label="Open menu"
         onclick={() => {
           drawerOpen = true;
-        }}><Menu size={20} /></Btn
+        }}
       >
+        <Menu size={20} />
+      </Btn>
       <div class="flex flex-1 items-center gap-2">
         <Logo size="sm" />
         <span class="font-semibold tracking-tight">Prova</span>

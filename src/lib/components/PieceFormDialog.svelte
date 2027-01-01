@@ -41,7 +41,7 @@
       id="piece-form"
       method="POST"
       action={actionPath(piece === null ? formActions.pieces.create : formActions.pieces.update)}
-      use:enhance={closeIfDone}
+      {@attach enhance(closeIfDone)}
       class="flex flex-col gap-5"
     >
       {#if piece !== null}

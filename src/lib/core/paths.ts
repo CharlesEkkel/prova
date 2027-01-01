@@ -98,7 +98,9 @@ export const overviewLink = (id: PerformanceId): string =>
 export const homeOverviewPath = (id: PerformanceId): string => `${paths.home}${overviewLink(id)}`;
 
 /** The current page's address with its Overview closed: the rest of the query and the hash kept. */
-export const withoutOverview = (url: Pick<URL, 'pathname' | 'search' | 'hash'>): string => {
+export const withoutOverview = (
+  url: Readonly<Pick<URL, 'pathname' | 'search' | 'hash'>>,
+): string => {
   const query = new URLSearchParams(url.search);
   query.delete(overviewParam);
   const search = query.toString();

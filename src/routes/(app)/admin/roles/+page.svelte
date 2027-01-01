@@ -95,8 +95,10 @@
       variant="soft"
       onclick={() => {
         openDialog({ kind: 'new' });
-      }}><Plus class="size-4" /> New Role</Btn
+      }}
     >
+      <Plus class="size-4" /> New Role
+    </Btn>
   </div>
 
   <ul class="flex flex-col gap-2">
@@ -129,7 +131,7 @@
       action={actionPath(
         current.kind === 'new' ? formActions.roles.create : formActions.roles.update,
       )}
-      use:enhance={closeIfDone}
+      {@attach enhance(closeIfDone)}
       class="flex flex-col gap-5"
     >
       {#if current.kind === 'edit'}
@@ -149,7 +151,7 @@
         <legend class={fieldLabel}>Permissions (at least one)</legend>
         <div class="flex flex-col gap-1">
           {#each rolePermissions as permission (permission)}
-            {@const reason = permissionBlockedReason(held, permission)}
+            {const reason = $derived(permissionBlockedReason(held, permission))}
             <CheckRow
               id="permission-{permission}"
               name="permission"
@@ -188,7 +190,7 @@
       id="delete-form"
       method="POST"
       action={actionPath(formActions.roles.delete)}
-      use:enhance={closeIfDone}
+      {@attach enhance(closeIfDone)}
     >
       <input type="hidden" name="role" value={current.role.id} />
     </form>

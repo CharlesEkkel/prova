@@ -70,8 +70,7 @@
     bind:this={canvas}
     data-testid="score-page"
     data-drawn={drawn}
-    class="max-h-full max-w-full bg-white shadow-md"
-    class:invisible={drawn === ''}
+    class={['max-h-full max-w-full bg-white shadow-md', { invisible: drawn === '' }]}
     aria-label="Page {page} of the Score"
   ></canvas>
   {#if failed}
