@@ -1,15 +1,34 @@
 version: 2
 updates:
+  # Minor and patch updates come as one pull request and merge themselves once CI passes (see
+  # workflows/dependabot-merge.yml). Each major comes alone and waits for a person.
+  # The two ecosystems run on different days: `main` only takes up-to-date branches, so two pull
+  # requests opened together would leave the second one behind.
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
+      day: monday
     # Wait before proposing brand-new releases: compromised packages are usually caught within days.
     cooldown:
       default-days: 7
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # typescript-eslint does not support TypeScript 7 yet.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      # Supabase is being removed (#72).
+      - dependency-name: supabase
+      - dependency-name: '@supabase/*'
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+      day: thursday
     cooldown:
       default-days: 7
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]

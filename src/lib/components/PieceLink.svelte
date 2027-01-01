@@ -11,7 +11,8 @@
   {#if hasNoPracticeTrack(piece)}
     <span
       class="mt-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-500/15 dark:text-amber-200"
-      >No Practice Track yet</span
     >
+      No Practice Track yet
+    </span>
   {/if}
 </a>

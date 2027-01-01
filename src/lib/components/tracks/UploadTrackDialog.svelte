@@ -131,15 +131,17 @@
         class="flex flex-wrap gap-1.5 rounded-2xl bg-zinc-100 p-1.5 dark:bg-zinc-800"
       >
         {#each voiceParts as voicePart (voicePart.id)}
-          <ToggleGroup.Item value={voicePart.id} aria-label={voicePart.name} class={toggle}
-            >{voicePart.shortLabel}</ToggleGroup.Item
-          >
+          <ToggleGroup.Item value={voicePart.id} aria-label={voicePart.name} class={toggle}>
+            {voicePart.shortLabel}
+          </ToggleGroup.Item>
         {/each}
         <ToggleGroup.Item
           value={combinedKey}
           aria-label="All parts (a Combined Track)"
-          class="{toggle} flex-[1.4]!">{combinedTrackLabel}</ToggleGroup.Item
+          class="{toggle} flex-[1.4]!"
         >
+          {combinedTrackLabel}
+        </ToggleGroup.Item>
       </ToggleGroup.Root>
       <p class={hint}>
         {combined ? 'A Combined Track has every Voice Part together.' : `Just for ${partName}.`}
@@ -158,9 +160,9 @@
           {#each trackKinds as option (option)}
             <RadioGroup.Item value={option} class={radio}>
               <span>
-                <b class="block text-sm"
-                  >{kindText({ type: 'part', voicePartId: '', kind: option })}</b
-                >
+                <b class="block text-sm">
+                  {kindText({ type: 'part', voicePartId: '', kind: option })}
+                </b>
                 <span class="text-xs text-zinc-500">{kindDescription[option]}</span>
               </span>
             </RadioGroup.Item>

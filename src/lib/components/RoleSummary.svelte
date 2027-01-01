@@ -18,8 +18,9 @@
       {#if role.isBuiltin}
         <span
           class="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400"
-          ><Lock class="size-3" /> Built in</span
         >
+          <Lock class="size-3" /> Built in
+        </span>
       {/if}
     </p>
     <p class="text-sm text-zinc-500">{singers}</p>

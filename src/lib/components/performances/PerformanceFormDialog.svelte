@@ -79,7 +79,7 @@
       action={performanceActionPath(
         performance === null ? formActions.performances.create : formActions.performances.update,
       )}
-      use:enhance={submitPerformanceForm(done)}
+      {@attach enhance(submitPerformanceForm(done))}
       class="flex flex-col gap-5"
     >
       {#if performance !== null}

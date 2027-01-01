@@ -2,18 +2,20 @@ import js from '@eslint/js';
 import eslintComments from '@eslint-community/eslint-plugin-eslint-comments';
 import functional from 'eslint-plugin-functional';
 import svelte from 'eslint-plugin-svelte';
+import { defineConfig } from 'eslint/config';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 const shellFiles = ['src/lib/shell/**', 'src/routes/**', 'src/hooks*.ts'];
 const testFiles = ['**/*.test.ts', 'tests/**'];
 
-export default tseslint.config(
+export default defineConfig(
   {
     ignores: [
       '.svelte-kit/',
       'build/',
       '.wrangler/',
+      '.cloudflare/',
       'node_modules/',
       'static/pdfjs/',
       '.claude/',
@@ -24,7 +26,7 @@ export default tseslint.config(
   { linterOptions: { reportUnusedDisableDirectives: 'error' } },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
-  ...svelte.configs['flat/recommended'],
+  ...svelte.configs.recommended,
   {
     languageOptions: {
       globals: { ...globals.browser, ...globals.node },
@@ -51,12 +53,38 @@ export default tseslint.config(
       '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
       // Immutability.
       'functional/immutable-data': 'error',
-      'functional/prefer-readonly-type': 'error',
+      'functional/prefer-immutable-types': [
+        'error',
+        {
+          enforcement: 'None',
+          ignoreInferredTypes: true,
+          // Built-ins with no read-only form.
+          ignoreTypePattern: ['^Date$', '^URLSearchParams$', '^CustomEvent'],
+          parameters: { enforcement: 'ReadonlyShallow' },
+        },
+      ],
+      'functional/type-declaration-immutability': [
+        'error',
+        {
+          rules: [{ identifiers: '^.+$', immutability: 'ReadonlyShallow', comparator: 'AtLeast' }],
+        },
+      ],
       'functional/no-let': 'error',
+      // Prova is never served under a base path, and every link is built in core/paths.ts, which a
+      // test enforces, so wrapping each one in `resolve()` would add nothing.
+      'svelte/no-navigation-without-resolve': 'off',
       // A reason is required on every disable comment.
       'eslint-comments/require-description': 'error',
       'eslint-comments/no-unlimited-disable': 'error',
       'eslint-comments/disable-enable-pair': 'error',
+    },
+  },
+  {
+    // These two need type information, which plain JavaScript files are linted without.
+    files: ['**/*.js', '**/*.mjs'],
+    rules: {
+      'functional/prefer-immutable-types': 'off',
+      'functional/type-declaration-immutability': 'off',
     },
   },
   {
@@ -86,7 +114,8 @@ export default tseslint.config(
     rules: {
       'functional/immutable-data': 'off',
       'functional/no-let': 'off',
-      'functional/prefer-readonly-type': 'off',
+      'functional/prefer-immutable-types': 'off',
+      'functional/type-declaration-immutability': 'off',
       '@typescript-eslint/no-unsafe-assignment': 'off',
     },
   },

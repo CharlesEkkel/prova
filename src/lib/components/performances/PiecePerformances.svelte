@@ -22,8 +22,10 @@
           <Calendar class="size-4 shrink-0 text-zinc-400" aria-hidden="true" />
           <a
             href={overviewLink(performance.id)}
-            class="font-medium underline-offset-2 hover:underline">{performance.name}</a
+            class="font-medium underline-offset-2 hover:underline"
           >
+            {performance.name}
+          </a>
           <span class="text-sm text-zinc-500">
             {performanceWhen(
               performance.startsAt,

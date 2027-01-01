@@ -32,8 +32,10 @@
         {#if item.key === 'admin-singers' && pendingCount > 0}
           <span
             class="rounded-full bg-amber-100 px-1.5 text-xs font-semibold text-amber-800"
-            aria-label="{pendingCount.toString()} pending">{pendingCount} pending</span
+            aria-label="{pendingCount.toString()} pending"
           >
+            {pendingCount} pending
+          </span>
         {:else if item.key === 'admin-roles'}
           <span class={count}>{data.roles.length}</span>
         {/if}

@@ -55,5 +55,5 @@ Prova is written in a functional style, in strict TypeScript. The lint config en
 - Package manager is `pnpm`, with the Node version pinned.
 - A pre-commit hook runs lint and format on staged files.
 - On every pull request and on every push to `main`, CI runs: lint, Prettier check, type check (`svelte-check` and `tsc`), and all three test seams (backend contract, play-through resolver, Playwright).
-- `main` is protected: those checks must pass before merge, and deployment starts only after they pass on `main`.
-- Dependabot keeps dependencies up to date. There is no coverage threshold.
+- `main` is protected: those checks must pass before merge. There is no deployment yet; when it arrives (#27) it starts only after they pass on `main`.
+- Dependabot keeps dependencies up to date. Minor and patch updates are grouped and merge themselves once the checks pass; majors wait for review. There is no coverage threshold.

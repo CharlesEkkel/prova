@@ -43,7 +43,7 @@
 
 <Modal alert {open} {onClose} {title} {description}>
   {#if id !== null}
-    <form id="{uid}-form" method="POST" action={actionPath(action)} use:enhance={closeIfDone}>
+    <form id="{uid}-form" method="POST" action={actionPath(action)} {@attach enhance(closeIfDone)}>
       <input type="hidden" name={idField} value={id} />
     </form>
     {#if problem !== undefined}

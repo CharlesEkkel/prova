@@ -1,11 +1,11 @@
 node_modules
 .svelte-kit
 .wrangler
+.cloudflare
 build
 static/pdfjs
 pnpm-lock.yaml
 supabase/.temp
-.scratch
 .claude
 playwright-report
 test-results

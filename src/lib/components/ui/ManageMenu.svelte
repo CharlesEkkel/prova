@@ -51,9 +51,9 @@
     <ContextMenu.Root>
       <ContextMenu.Trigger class="block min-w-0 flex-1">{@render children()}</ContextMenu.Trigger>
       <ContextMenu.Portal>
-        <ContextMenu.Content class="z-[70] min-w-52 {menuPanel}"
-          ><ManageItems {actions} kind="context" /></ContextMenu.Content
-        >
+        <ContextMenu.Content class="z-[70] min-w-52 {menuPanel}">
+          <ManageItems {actions} kind="context" />
+        </ContextMenu.Content>
       </ContextMenu.Portal>
     </ContextMenu.Root>
     <DropdownMenu.Root>

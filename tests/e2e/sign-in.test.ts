@@ -221,6 +221,8 @@ test.describe('a Pending Singer', () => {
       { name: 'prova-colour-theme', value: 'forest', url: 'http://localhost:4173' },
     ]);
     await page.goto('/choose-part');
+    // Interacting before the page has hydrated loses the click.
+    await page.waitForLoadState('networkidle');
     await page.evaluate(() => {
       localStorage.setItem('prova-display-mode', 'dark');
     });

@@ -113,7 +113,7 @@
     id={deleteFormId}
     method="POST"
     action={performanceActionPath(formActions.performances.delete)}
-    use:enhance={submitPerformanceForm(afterDelete)}
+    {@attach enhance(submitPerformanceForm(afterDelete))}
   >
     <input type="hidden" name="performance" value={performance.id} />
   </form>

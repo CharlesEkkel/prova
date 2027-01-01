@@ -21,7 +21,7 @@
 
 <div class="grid gap-1 sm:grid-cols-2">
   {#each roles.filter(isGrantableRole) as role (role.id)}
-    {@const reason = roleBlockedReason(held, role)}
+    {const reason = $derived(roleBlockedReason(held, role))}
     <CheckRow
       id="{idPrefix}-{role.id}"
       name="role"

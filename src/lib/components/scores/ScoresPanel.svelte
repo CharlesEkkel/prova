@@ -131,7 +131,7 @@
   <Collapsible.Content class="flex flex-col gap-3 px-4 pb-4">
     <ul class="flex flex-col" aria-label="Scores">
       {#each ordered as score (score.id)}
-        {@const rowActions = actionsOf(score)}
+        {const rowActions = $derived(actionsOf(score))}
         <li data-testid="score">
           {#if rowActions.length === 0}
             <ScoreRow
@@ -201,7 +201,7 @@
       id="choir-score-form"
       method="POST"
       action={actionPath(formActions.scores.makeChoir)}
-      use:enhance={closeIfDone}
+      {@attach enhance(closeIfDone)}
     >
       <input type="hidden" name="score" value={current.score.id} />
     </form>

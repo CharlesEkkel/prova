@@ -1,0 +1,23 @@
+name: Dependabot merge
+
+# Lets a minor or patch update merge itself once the required checks pass. Majors wait for a person.
+# Needs "Allow auto-merge" in the repository settings.
+on: pull_request
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  merge:
+    name: Merge minor and patch updates
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+        id: update
+      - if: contains(fromJSON('["version-update:semver-minor", "version-update:semver-patch"]'), steps.update.outputs.update-type)
+        run: gh pr merge --auto --merge "$PULL_REQUEST"
+        env:
+          PULL_REQUEST: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ github.token }}
