@@ -8,7 +8,7 @@ Prova is written in a functional style, in strict TypeScript. The lint config en
 - **Immutability.** Never modify an argument, array or object in place. Return a new value (spread, `toSorted`, `toSpliced`, `with`, and similar). Types are `readonly` by default.
 - **Strong types, validated once.** Untrusted data (form input, uploads, API and database responses) is parsed into a refined or branded type at the edge. Code past that point trusts the type and does not re-validate. Make illegal states unrepresentable with unions and brand types.
 - **Few side effects.** Keep side effects at the edges of the program. Pure logic is the default.
-- **Use glossary words.** Names follow `CONTEXT.md` (Piece, Voice Part, Practice Track, Performance, and so on).
+- **Use glossary words.** Names follow `CONTEXT.md` (Piece, Voice Part, Practice Track, Event, and so on).
 
 ## TypeScript
 

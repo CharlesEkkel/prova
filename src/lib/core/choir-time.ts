@@ -1,4 +1,4 @@
-// Performance times in the Choir Time Zone: stored as moments (UTC), entered and shown as a date and
+// Event times in the Choir Time Zone: stored as moments (UTC), entered and shown as a date and
 // time in the one zone the whole choir uses. See Choir Time Zone in CONTEXT.md and ADR 0004.
 
 declare const choirTimeZoneBrand: unique symbol;

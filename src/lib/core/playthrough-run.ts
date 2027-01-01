@@ -1,4 +1,4 @@
-// Play-through run: pure core. Where a Play-through is in a Performance's running order, and where
+// Play-through run: pure core. Where a Play-through is in an Event's running order, and where
 // each of the Singer's moves takes it. A track ending and Continue are both `next`. The entries come
 // from `resolvePlaythrough` with the options in force at the time of the move, so a change of options
 // applies from the next Piece, while the Piece the run is at keeps the entry it arrived with.

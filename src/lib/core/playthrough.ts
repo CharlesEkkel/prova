@@ -1,5 +1,5 @@
 // Play-through resolver: pure core. Chooses the Practice Track to play for a Piece, and resolves
-// each of a Performance's Pieces, in order, for a Play-through. See Combined Track and Play-through in CONTEXT.md.
+// each of an Event's Pieces, in order, for a Play-through. See Combined Track and Play-through in CONTEXT.md.
 import { indicatorText, type PartNames, type TrackSource } from './practice-tracks';
 
 /** A track as the resolver sees it. Tracks are given in the order they were uploaded. */
@@ -106,7 +106,7 @@ const resolveEntry = <P extends PlaythroughPiece>(
 };
 
 /**
- * Every Piece of a Performance, in order, with what a Play-through does there and what the Singer
+ * Every Piece of an Event, in order, with what a Play-through does there and what the Singer
  * would hear, in the part indicator's words (`All`, `Alto only`, `Alto + mix`) or why nothing would
  * play.
  */

@@ -6,11 +6,11 @@ import { backendClient } from '../../src/backend/client';
 import { backendOver } from '../../src/backend/http';
 import type { Refusal } from '../../src/backend/refusals';
 import { choirTimeZoneOf, defaultChoirTimeZone } from '../../src/lib/core/choir-time';
-import { performanceTimesOf } from '../../src/lib/core/performances';
+import { eventTimesOf } from '../../src/lib/core/events';
 import type { PieceId } from '../../src/lib/core/pieces';
 import { mix, mp3Of, secondsOf, sing } from './audio';
 import { notesIn, voiceOnStaff } from './midi';
-import { performances, pieces, type SamplePiece } from './programme';
+import { events, pieces, type SamplePiece } from './programme';
 
 const valueOf = <A>(effect: Effect.Effect<A, Refusal>): Promise<A> => Effect.runPromise(effect);
 
@@ -140,18 +140,18 @@ const addPieces = async (librarian: Librarian): Promise<ReadonlyMap<string, Piec
 const dateIn = (days: number): string =>
   new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
-const addPerformances = async ({ call }: Librarian, ids: ReadonlyMap<string, PieceId>) => {
+const addEvents = async ({ call }: Librarian, ids: ReadonlyMap<string, PieceId>) => {
   const { choirTimeZone } = await valueOf(call('siteSettings'));
   const zone = choirTimeZoneOf(choirTimeZone) ?? defaultChoirTimeZone;
-  const existing = await valueOf(call('performances'));
-  for (const { inDays, from, to, pieces: titles, ...performance } of performances) {
-    if (existing.some(({ name }) => name === performance.name)) continue;
+  const existing = await valueOf(call('events'));
+  for (const { inDays, from, to, pieces: titles, ...event } of events) {
+    if (existing.some(({ name }) => name === event.name)) continue;
     const date = dateIn(inDays);
-    const times = performanceTimesOf(`${date}T${from}`, `${date}T${to}`, zone);
-    if (times === null) throw new Error(`${performance.name} has no valid times`);
+    const times = eventTimesOf(`${date}T${from}`, `${date}T${to}`, zone);
+    if (times === null) throw new Error(`${event.name} has no valid times`);
     const chosen = titles.flatMap((title) => ids.get(title) ?? []);
-    await valueOf(call('addPerformance', { ...performance, ...times, pieces: chosen }));
-    console.log(`  ${performance.name}, on ${date}`);
+    await valueOf(call('addEvent', { ...event, ...times, pieces: chosen }));
+    console.log(`  ${event.name}, on ${date}`);
   }
 };
 
@@ -163,6 +163,6 @@ export const fillChoir = async (origin: string, librarianEmail: string): Promise
   }
   console.log('Pieces');
   const ids = await addPieces(librarian);
-  console.log('Performances');
-  await addPerformances(librarian, ids);
+  console.log('Events');
+  await addEvents(librarian, ids);
 };

@@ -1,13 +1,13 @@
 import { error } from '@sveltejs/kit';
 import { formActions } from '../../../../lib/core/paths';
-import { mayChangeRunningOrder } from '../../../../lib/core/performances';
+import { mayChangeRunningOrder } from '../../../../lib/core/events';
 import { pieceActionsFor, pieceIdOf } from '../../../../lib/core/pieces';
 import { mayUploadTrack, trackActionsFor } from '../../../../lib/core/practice-tracks';
 import { choirChoiceAtUpload, mayUploadScore, scoreActionsFor } from '../../../../lib/core/scores';
 import { ask } from '../../../../lib/shell/backend';
 import { action } from '../../../../lib/shell/form';
 import { pieceMessage, scoreMessage, trackMessage } from '../../../../lib/shell/messages';
-import { loadPerformancesOfPiece } from '../../../../lib/shell/performances';
+import { loadEventsOfPiece } from '../../../../lib/shell/events';
 import { updatePiece } from '../../../../lib/shell/pieces';
 import { deleteTrack, renameTrack } from '../../../../lib/shell/practice-tracks';
 import { valueOrNull } from '../../../../lib/shell/run';
@@ -23,7 +23,7 @@ export const load: PageServerLoad = async ({ locals: { visitor, services }, para
     valueOrNull(services, ask('practiceTracks', { piece: id })),
     valueOrNull(services, ask('scores', { piece: id })),
     valueOrNull(services, ask('voiceParts')),
-    valueOrNull(services, loadPerformancesOfPiece(id)),
+    valueOrNull(services, loadEventsOfPiece(id)),
     valueOrNull(services, ask('uploadLimits')),
   ]);
   if (
@@ -35,7 +35,7 @@ export const load: PageServerLoad = async ({ locals: { visitor, services }, para
   ) {
     error(
       503,
-      'The Practice Tracks, Scores and Performances could not be loaded. Try again in a moment.',
+      'The Practice Tracks, Scores and Events could not be loaded. Try again in a moment.',
     );
   }
   const held = visitor.stage === 'ready' ? visitor.permissions : [];
@@ -44,14 +44,14 @@ export const load: PageServerLoad = async ({ locals: { visitor, services }, para
     tracks,
     scores,
     voiceParts,
-    // The Performances this Piece is in; the layout has the Performances themselves.
+    // The Events this Piece is in; the layout has the Events themselves.
     pieceIsIn,
     // Which Voice Part is in effect on this Piece: the Singer's default.
     voicePartId: visitor.stage === 'ready' ? visitor.voicePart.id : null,
     // The backend enforces these; they only decide what to show.
     // Editing the Piece's own details needs `update`, as in the Repertoire.
     mayEditPiece: pieceActionsFor(held).includes('edit'),
-    mayAddToPerformances: mayChangeRunningOrder(held),
+    mayAddToEvents: mayChangeRunningOrder(held),
     mayUpload: mayUploadTrack(held),
     trackActions: trackActionsFor(held),
     uploadLimitMiB: limits.trackMiB,

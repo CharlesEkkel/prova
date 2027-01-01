@@ -1,24 +1,18 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import {
-  addPerformance,
-  addPiece,
-  addTrack,
-  removePerformancesNamed,
-  removePiecesTitled,
-} from './choir';
+import { addEvent, addPiece, addTrack, removeEventsNamed, removePiecesTitled } from './choir';
 import type { PieceId } from '../../src/lib/core/pieces';
 import { signInAsApprovedSinger } from './support';
 
 const unique = (): string => randomUUID().slice(0, 8);
 
 /** What a test adds, removed afterwards so the shared database is left as it was found. */
-const made: { performances: string[]; pieces: string[] } = { performances: [], pieces: [] };
+const made: { events: string[]; pieces: string[] } = { events: [], pieces: [] };
 
 test.afterEach(async () => {
-  await removePerformancesNamed(made.performances);
+  await removeEventsNamed(made.events);
   await removePiecesTitled(made.pieces);
-  made.performances = [];
+  made.events = [];
   made.pieces = [];
 });
 
@@ -33,10 +27,10 @@ const newPiece = async (title: string, tracks: readonly Track[] = []): Promise<P
   return id;
 };
 
-/** A Performance holding these Pieces in this order. */
-const newPerformance = (name: string, pieceIds: readonly PieceId[] = []): Promise<string> => {
-  made.performances.push(name);
-  return addPerformance(name, pieceIds);
+/** An Event holding these Pieces in this order. */
+const newEvent = (name: string, pieceIds: readonly PieceId[] = []): Promise<string> => {
+  made.events.push(name);
+  return addEvent(name, pieceIds);
 };
 
 const openOverview = async (page: Page, id: string) => {
@@ -45,11 +39,11 @@ const openOverview = async (page: Page, id: string) => {
   await page.waitForLoadState('networkidle');
 };
 
-/** A Performance whose three Pieces an Alto hears differently: All, nothing at all, and no Alto track. */
-const mixedPerformance = async () => {
+/** An Event whose three Pieces an Alto hears differently: All, nothing at all, and no Alto track. */
+const mixedEvent = async () => {
   const name = `Spring ${unique()}`;
   const [both, empty, tenor] = [`Both ${unique()}`, `Empty ${unique()}`, `Tenor ${unique()}`];
-  const id = await newPerformance(name, [
+  const id = await newEvent(name, [
     await newPiece(both, [{ part: 'Alto' }, {}]),
     await newPiece(empty),
     await newPiece(tenor, [{ part: 'Tenor' }]),
@@ -62,7 +56,7 @@ test.describe('the Play-through options in the Overview', () => {
     page,
     context,
   }) => {
-    const { id, name, both, empty, tenor } = await mixedPerformance();
+    const { id, name, both, empty, tenor } = await mixedEvent();
     await signInAsApprovedSinger(context);
     await openOverview(page, id);
 
@@ -92,7 +86,7 @@ test.describe('the Play-through options in the Overview', () => {
 
     await play.click();
 
-    await expect(page).toHaveURL(`/performances/${id}/play?skip-empty=1&prefer-voice-part=1`);
+    await expect(page).toHaveURL(`/events/${id}/play?skip-empty=1&prefer-voice-part=1`);
     // The player starts at the first Piece it stops at, with the options the address carries.
     await expect(page.getByTestId('player').getByRole('heading', { level: 1 })).toHaveText(both);
     await expect(page.getByTestId('player')).toContainText('Alto only');
@@ -101,10 +95,10 @@ test.describe('the Play-through options in the Overview', () => {
     await expect(page.getByRole('dialog', { name })).toBeVisible();
   });
 
-  test('are remembered on this device, for every Performance', async ({ page, context }) => {
-    const { id, name } = await mixedPerformance();
+  test('are remembered on this device, for every Event', async ({ page, context }) => {
+    const { id, name } = await mixedEvent();
     const other = `Autumn ${unique()}`;
-    const otherId = await newPerformance(other, [await newPiece(`Solo ${unique()}`, [{}])]);
+    const otherId = await newEvent(other, [await newPiece(`Solo ${unique()}`, [{}])]);
     await signInAsApprovedSinger(context);
     await openOverview(page, id);
 
@@ -123,7 +117,7 @@ test.describe('the Play-through options in the Overview', () => {
   });
 
   test('start off when what the device remembers cannot be read', async ({ page, context }) => {
-    const { id, name } = await mixedPerformance();
+    const { id, name } = await mixedEvent();
     await signInAsApprovedSinger(context);
     await context.addInitScript(() => {
       localStorage.setItem('prova-playthrough-options', 'not options');
@@ -139,7 +133,7 @@ test.describe('the Play-through options in the Overview', () => {
 
   test('leave Play disabled only when there is nothing to stop at', async ({ page, context }) => {
     const name = `Empty ${unique()}`;
-    const id = await newPerformance(name, [await newPiece(`Nothing ${unique()}`)]);
+    const id = await newEvent(name, [await newPiece(`Nothing ${unique()}`)]);
     await signInAsApprovedSinger(context);
     await openOverview(page, id);
 

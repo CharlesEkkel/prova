@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { addPerformance, addPiece, removePerformancesNamed, removePiecesTitled } from './choir';
+import { addEvent, addPiece, removeEventsNamed, removePiecesTitled } from './choir';
 import {
   chooseVoicePart,
   isDesktopLayout,
@@ -9,7 +9,7 @@ import {
   signInAsSingerWith,
 } from './support';
 
-// A word of this run's own, so that other tests' Pieces and Performances never match.
+// A word of this run's own, so that other tests' Pieces and Events never match.
 const word = `zq${randomUUID().slice(0, 8)}`;
 const concert = `${word} Concert`;
 const anthem = `${word} Anthem`;
@@ -19,17 +19,16 @@ const ids = { concert: '', anthem: '', ballad: '' };
 test.beforeAll(async () => {
   ids.anthem = await addPiece(anthem, 'Composer One');
   ids.ballad = await addPiece(ballad, 'Composer Two');
-  ids.concert = await addPerformance(concert, [], undefined, undefined, 'Town Hall');
+  ids.concert = await addEvent(concert, [], undefined, undefined, 'Town Hall');
 });
 
 test.afterAll(async () => {
-  await removePerformancesNamed([concert]);
+  await removeEventsNamed([concert]);
   await removePiecesTitled([anthem, ballad]);
 });
 
 const palette = (page: Page) => page.getByRole('dialog', { name: 'Search' });
-const field = (page: Page) =>
-  page.getByRole('combobox', { name: 'Search Performances and Pieces' });
+const field = (page: Page) => page.getByRole('combobox', { name: 'Search Events and Pieces' });
 const results = (page: Page) => palette(page).getByRole('option');
 
 const openHome = async (page: Page, path = '/') => {
@@ -77,7 +76,7 @@ test.describe('global search', () => {
     await expect(palette(page)).toBeHidden();
   });
 
-  test('filters as you type, Performances before Pieces, and says when nothing matches', async ({
+  test('filters as you type, Events before Pieces, and says when nothing matches', async ({
     page,
     context,
   }) => {
@@ -110,7 +109,7 @@ test.describe('global search', () => {
     await expect(field(page)).toHaveValue('');
   });
 
-  test('opens a Piece with the arrow keys and Enter, and a Performance’s Overview', async ({
+  test('opens a Piece with the arrow keys and Enter, and an Event’s Overview', async ({
     page,
     context,
   }) => {
@@ -151,8 +150,8 @@ test.describe('global search', () => {
   test('does not open over a form, whose contents would be lost', async ({ page, context }) => {
     await signInAsSingerWith(context, ['append']);
     await openHome(page);
-    await page.getByRole('button', { name: 'New Performance' }).first().click();
-    const form = page.getByRole('dialog', { name: 'New Performance' });
+    await page.getByRole('button', { name: 'New Event' }).first().click();
+    const form = page.getByRole('dialog', { name: 'New Event' });
     await expect(form).toBeVisible();
 
     await page.keyboard.press('Control+k');

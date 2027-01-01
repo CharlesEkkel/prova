@@ -1,5 +1,5 @@
 <script lang="ts">
-  // A Performance's management actions, by right-click or the ⋯ button, wherever it appears: Edit
+  // An Event's management actions, by right-click or the ⋯ button, wherever it appears: Edit
   // (name, times, venue) and marking it major for a Singer with `update`, and Delete for one with `delete`. It owns their
   // dialogs, so the Overview and Home offer the same actions the same way.
   import { enhance } from '$app/forms';
@@ -7,21 +7,17 @@
   import { Pencil, Star, StarOff, Trash } from '@lucide/svelte';
   import { tick, type Snippet } from 'svelte';
   import type { ChoirTimeZone } from '../../core/choir-time';
-  import { formActions, performanceActionPath } from '../../core/paths';
-  import {
-    performanceDialogCopy,
-    type PerformanceAction,
-    type PerformanceDetails,
-  } from '../../core/performances';
-  import { submitPerformanceForm, type PerformanceFormOutcome } from '../../shell/enhance';
+  import { formActions, eventActionPath } from '../../core/paths';
+  import { eventDialogCopy, type EventAction, type EventDetails } from '../../core/events';
+  import { submitEventForm, type EventFormOutcome } from '../../shell/enhance';
   import AlertMessage from '../AlertMessage.svelte';
   import Btn from '../ui/Btn.svelte';
   import ManageMenu from '../ui/ManageMenu.svelte';
   import Modal from '../ui/Modal.svelte';
-  import PerformanceFormDialog from './PerformanceFormDialog.svelte';
+  import EventFormDialog from './EventFormDialog.svelte';
 
   const {
-    performance,
+    event,
     actions,
     choirTimeZone,
     align = 'center',
@@ -29,12 +25,12 @@
     onDeleted = () => undefined,
     children,
   }: {
-    readonly performance: PerformanceDetails;
-    readonly actions: readonly PerformanceAction[];
+    readonly event: EventDetails;
+    readonly actions: readonly EventAction[];
     readonly choirTimeZone: ChoirTimeZone;
     readonly align?: 'center' | 'first-line';
     readonly overlay?: 'none' | 'plain' | 'on-primary';
-    /** After the Performance is deleted, such as closing the Overview that showed it. */
+    /** After the Event is deleted, such as closing the Overview that showed it. */
     readonly onDeleted?: () => unknown;
     readonly children: Snippet;
   } = $props();
@@ -53,7 +49,7 @@
       ? [
           {
             key: 'edit',
-            label: 'Edit Performance…',
+            label: 'Edit Event…',
             icon: Pencil,
             run: () => {
               editing = true;
@@ -65,10 +61,10 @@
       ? [
           {
             key: 'major',
-            label: performance.isMajor ? 'Unmark as major' : 'Mark as major',
-            icon: performance.isMajor ? StarOff : Star,
+            label: event.isMajor ? 'Unmark as major' : 'Mark as major',
+            icon: event.isMajor ? StarOff : Star,
             run: async () => {
-              major = performance.isMajor ? 'no' : 'yes';
+              major = event.isMajor ? 'no' : 'yes';
               await tick();
               markForm?.requestSubmit();
             },
@@ -79,7 +75,7 @@
       ? [
           {
             key: 'delete',
-            label: 'Delete Performance…',
+            label: 'Delete Event…',
             icon: Trash,
             danger: true,
             run: () => {
@@ -91,7 +87,7 @@
       : []),
   ]);
 
-  const afterDelete = async (outcome: PerformanceFormOutcome) => {
+  const afterDelete = async (outcome: EventFormOutcome) => {
     if (!outcome.ok) {
       deleteProblem = outcome.problem;
       return;
@@ -100,27 +96,27 @@
     await onDeleted();
   };
 
-  const deleteCopy = $derived(performanceDialogCopy('delete', performance.name));
+  const deleteCopy = $derived(eventDialogCopy('delete', event.name));
   // One page can hold several of these, so each delete form needs its own id.
-  const deleteFormId = $derived(`delete-performance-${performance.id}`);
+  const deleteFormId = $derived(`delete-event-${event.id}`);
 </script>
 
-<ManageMenu actions={menu} label="Actions for {performance.name}" {align} {overlay}>
+<ManageMenu actions={menu} label="Actions for {event.name}" {align} {overlay}>
   {@render children()}
 </ManageMenu>
 
 <form
   bind:this={markForm}
   method="POST"
-  action={performanceActionPath(formActions.performances.mark)}
+  action={eventActionPath(formActions.events.mark)}
   {@attach enhance(
-    submitPerformanceForm((outcome) => {
+    submitEventForm((outcome) => {
       markProblem = outcome.ok ? undefined : outcome.problem;
     }),
   )}
   class="hidden"
 >
-  <input type="hidden" name="performance" value={performance.id} />
+  <input type="hidden" name="event" value={event.id} />
   <input type="hidden" name="major" value={major} />
 </form>
 
@@ -129,7 +125,7 @@
   onClose={() => {
     markProblem = undefined;
   }}
-  title="{performance.name} was not changed"
+  title="{event.name} was not changed"
 >
   <AlertMessage>{markProblem}</AlertMessage>
   {#snippet footer()}
@@ -143,12 +139,12 @@
   {/snippet}
 </Modal>
 
-<PerformanceFormDialog
+<EventFormDialog
   open={editing}
   onClose={() => {
     editing = false;
   }}
-  {performance}
+  {event}
   {choirTimeZone}
   repertoire={[]}
 />
@@ -165,10 +161,10 @@
   <form
     id={deleteFormId}
     method="POST"
-    action={performanceActionPath(formActions.performances.delete)}
-    {@attach enhance(submitPerformanceForm(afterDelete))}
+    action={eventActionPath(formActions.events.delete)}
+    {@attach enhance(submitEventForm(afterDelete))}
   >
-    <input type="hidden" name="performance" value={performance.id} />
+    <input type="hidden" name="event" value={event.id} />
   </form>
   {#if deleteProblem !== undefined}
     <div class="mt-3"><AlertMessage>{deleteProblem}</AlertMessage></div>

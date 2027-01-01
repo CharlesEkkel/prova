@@ -1,11 +1,11 @@
 <script lang="ts">
-  // A Performance on Home: one link to its Overview, listing its Pieces with what the Singer would
-  // hear on each. The next Performance is the large hero; nothing here starts playback. Its first
+  // An Event on Home: one link to its Overview, listing its Pieces with what the Singer would
+  // hear on each. The next Event is the large hero; nothing here starts playback. Its first
   // line leaves room at the right for the ⋯ button laid over the tile.
   import { ChevronRight } from '@lucide/svelte';
   import type { ChoirTimeZone } from '../../core/choir-time';
   import { overviewLink } from '../../core/paths';
-  import { performanceWhenAndWhere, type HomeTile } from '../../core/performances';
+  import { eventWhenAndWhere, type HomeTile } from '../../core/events';
   import HeardLabel from '../HeardLabel.svelte';
   import MajorBadge from '../ui/MajorBadge.svelte';
 
@@ -15,12 +15,12 @@
     choirTimeZone,
   }: {
     readonly tile: HomeTile;
-    /** The next Performance, shown largest. */
+    /** The next Event, shown largest. */
     readonly hero?: boolean;
     readonly choirTimeZone: ChoirTimeZone;
   } = $props();
 
-  const when = $derived(performanceWhenAndWhere(tile, choirTimeZone));
+  const when = $derived(eventWhenAndWhere(tile, choirTimeZone));
 
   const surface = $derived(
     hero
@@ -39,7 +39,7 @@
 >
   <p class="flex min-h-6 flex-wrap items-center gap-2 pr-12 text-sm {muted}">
     {#if hero}
-      Next Performance · {tile.startsIn}
+      Next Event · {tile.startsIn}
       {#if tile.isMajor}<MajorBadge />{/if}
     {:else}
       {when} · {tile.startsIn}

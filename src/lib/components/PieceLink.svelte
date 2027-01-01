@@ -3,31 +3,31 @@
   import { piecePath } from '../core/paths';
   import { hasNoPracticeTrack, type RepertoireEntry } from '../core/pieces';
 
-  import type { SidebarEntry } from '../core/performances';
+  import type { SidebarEntry } from '../core/events';
   import MajorBadge from './ui/MajorBadge.svelte';
 
   const {
     piece,
-    performances,
+    events,
   }: {
     readonly piece: RepertoireEntry;
-    /** The upcoming Performances it is in. */
-    readonly performances: readonly SidebarEntry[];
+    /** The upcoming Events it is in. */
+    readonly events: readonly SidebarEntry[];
   } = $props();
 </script>
 
 <a href={piecePath(piece.id)} class="block min-w-0 px-4 py-2.5">
   <span class="block truncate font-medium">{piece.title}</span>
   <span class="block truncate text-sm text-zinc-500">{piece.composer}</span>
-  {#if performances.length > 0}
+  {#if events.length > 0}
     <span
       class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400"
     >
-      {#each performances as performance (performance.id)}
+      {#each events as event (event.id)}
         <span class="flex max-w-full items-center gap-1.5">
           <Calendar class="size-3.5 shrink-0" aria-hidden="true" />
-          <span class="truncate">{performance.name}</span>
-          {#if performance.isMajor}<MajorBadge />{/if}
+          <span class="truncate">{event.name}</span>
+          {#if event.isMajor}<MajorBadge />{/if}
         </span>
       {/each}
     </span>

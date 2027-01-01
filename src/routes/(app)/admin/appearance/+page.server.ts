@@ -5,7 +5,7 @@ import { formActions } from '../../../../lib/core/paths';
 import {
   chooseChoirTimeZone,
   chooseMajorBanner,
-  loadPerformanceSettings,
+  loadEventSettings,
 } from '../../../../lib/shell/choir-time-zone';
 import {
   chooseColourTheme,
@@ -23,7 +23,7 @@ export const load: PageServerLoad = async ({ locals: { services } }) => {
   // The setting, not the cookie: another Admin may have changed it since this one's cookie was set.
   const [colourTheme, settings] = await Promise.all([
     valueOrNull(services, loadColourTheme),
-    valueOrNull(services, loadPerformanceSettings),
+    valueOrNull(services, loadEventSettings),
   ]);
   if (colourTheme === null || settings === null)
     error(503, 'The Appearance settings could not be loaded. Try again in a moment.');

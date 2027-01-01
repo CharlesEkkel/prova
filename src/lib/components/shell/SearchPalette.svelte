@@ -1,11 +1,11 @@
 <script lang="ts">
-  // Global search: jumps to a Performance's Overview or to a Piece from any page. Opened by its
+  // Global search: jumps to an Event's Overview or to a Piece from any page. Opened by its
   // buttons in the shell or with Ctrl/Cmd+K. It searches only what the page was given, which is what
   // the Singer may read.
   import { Command, Dialog } from 'bits-ui';
   import { Search, X } from '@lucide/svelte';
   import { overviewLink, piecePath } from '../../core/paths';
-  import type { SidebarEntry } from '../../core/performances';
+  import type { SidebarEntry } from '../../core/events';
   import type { PieceSummary } from '../../core/pieces';
   import { find } from '../../core/search';
   import MajorBadge from '../ui/MajorBadge.svelte';
@@ -14,12 +14,12 @@
   const {
     open,
     onOpenChange,
-    performances,
+    events,
     pieces,
   }: {
     readonly open: boolean;
     readonly onOpenChange: (open: boolean) => void;
-    readonly performances: readonly SidebarEntry[];
+    readonly events: readonly SidebarEntry[];
     readonly pieces: readonly PieceSummary[];
   } = $props();
 
@@ -30,12 +30,12 @@
   });
 
   // A followed result closes the palette through the shell, as any navigation does.
-  const found = $derived(find({ performances, pieces }, search));
+  const found = $derived(find({ events, pieces }, search));
   const groups = $derived(
     [
       {
-        name: 'Performances',
-        results: found.performances.map(({ id, name, venue, isMajor }) => ({
+        name: 'Events',
+        results: found.events.map(({ id, name, venue, isMajor }) => ({
           id,
           href: overviewLink(id),
           name,
@@ -85,10 +85,10 @@
       class="fixed inset-x-3 top-3 z-[70] mx-auto flex max-h-[min(32rem,60dvh)] max-w-xl flex-col overflow-hidden rounded-2xl border bg-white shadow-2xl outline-none sm:top-[12%] dark:bg-zinc-900"
     >
       <Dialog.Title class="sr-only">Search</Dialog.Title>
-      <Dialog.Description class="sr-only">Find a Performance or a Piece</Dialog.Description>
+      <Dialog.Description class="sr-only">Find an Event or a Piece</Dialog.Description>
       <!-- Ctrl+K closes the palette here, so the component's own Ctrl+J and Ctrl+K are off. -->
       <Command.Root
-        label="Search Performances and Pieces"
+        label="Search Events and Pieces"
         shouldFilter={false}
         vimBindings={false}
         class="flex min-h-0 flex-col"
@@ -97,7 +97,7 @@
           <Search size={18} class="shrink-0 text-zinc-500" aria-hidden="true" />
           <Command.Input
             bind:value={search}
-            placeholder="Search Performances and Pieces"
+            placeholder="Search Events and Pieces"
             autocomplete="off"
             class="h-14 min-w-0 flex-1 bg-transparent text-base outline-none"
           />

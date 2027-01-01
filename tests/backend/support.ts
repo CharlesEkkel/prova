@@ -165,18 +165,18 @@ export const newChoir = async (options: Options = {}) => {
     return signIn({ email });
   };
 
-  /** Someone who may do everything with the music, to arrange Pieces, files and Performances. */
+  /** Someone who may do everything with the music, to arrange Pieces, files and Events. */
   const librarian = await singerHolding(...all);
 
   const addPiece = (title = `Piece ${randomUUID()}`, composer = 'Anon') =>
     valueOf(librarian.call('addPiece', { title, composer, notes: '' }));
 
-  const addPerformance = (
+  const addEvent = (
     pieces: readonly Awaited<ReturnType<typeof addPiece>>[] = [],
     { startsAt = '2027-05-01T18:00:00Z', endsAt = '2027-05-01T20:00:00Z' } = {},
   ) =>
     valueOf(
-      librarian.call('addPerformance', {
+      librarian.call('addEvent', {
         name: `Concert ${randomUUID()}`,
         startsAt: new Date(startsAt),
         endsAt: new Date(endsAt),
@@ -200,7 +200,7 @@ export const newChoir = async (options: Options = {}) => {
     admin,
     owner,
     addPiece,
-    addPerformance,
+    addEvent,
     /** The paths of every stored file. */
     storedFiles: async (): Promise<readonly string[]> =>
       (await readdir(filesFolder, { recursive: true })).filter((path) => path.includes('.')),

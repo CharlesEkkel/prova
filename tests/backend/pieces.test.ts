@@ -23,7 +23,7 @@ describe('reading the Repertoire', () => {
     await valueOf(uploadTrack(choir.librarian, first));
     await valueOf(uploadTrack(choir.librarian, first));
     await valueOf(uploadScore(choir.librarian, first));
-    await choir.addPerformance([first]);
+    await choir.addEvent([first]);
 
     const entry = {
       id: first,
@@ -32,7 +32,7 @@ describe('reading the Repertoire', () => {
       notes: '',
       practiceTracks: 2,
       scores: 1,
-      performances: 1,
+      events: 1,
     };
     const listed = await valueOf(reader.call('repertoire'));
     expect(listed.map(({ id }) => id)).toEqual([first, second]);
@@ -115,10 +115,10 @@ describe('a Piece that is gone', () => {
 });
 
 describe('deleting a Piece', () => {
-  it('takes its tracks, Scores, their files and its places in Performances with it', async () => {
+  it('takes its tracks, Scores, their files and its places in Events with it', async () => {
     const choir = await newChoir();
     const [leaving, staying] = [await choir.addPiece(), await choir.addPiece()];
-    const performance = await choir.addPerformance([leaving, staying]);
+    const event = await choir.addEvent([leaving, staying]);
     await valueOf(uploadTrack(choir.librarian, leaving));
     await valueOf(uploadScore(choir.librarian, leaving));
     await valueOf(uploadScore(choir.librarian, staying));
@@ -128,7 +128,7 @@ describe('deleting a Piece', () => {
 
     expect(await valueOf(choir.librarian.call('piece', { id: leaving }))).toBeNull();
     expect(await valueOf(choir.librarian.call('practiceTracks', { piece: leaving }))).toEqual([]);
-    const after = await valueOf(choir.librarian.call('performance', { id: performance }));
+    const after = await valueOf(choir.librarian.call('event', { id: event }));
     expect(after?.pieces.map(({ id }) => id)).toEqual([staying]);
     const files = await choir.storedFiles();
     expect(files).toHaveLength(1);

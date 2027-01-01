@@ -12,14 +12,14 @@ import {
   homeOverviewPath,
   overviewLink,
   pathWithNext,
-  performanceActionPath,
+  eventActionPath,
   playthroughOptionsOf,
   playthroughPath,
   withoutOverview,
   paths,
   signInErrorPath,
 } from './paths';
-import { performanceIdOf } from './performances';
+import { eventIdOf } from './events';
 import { sameSitePath } from './safe-path';
 
 const next = (raw: string) => {
@@ -56,23 +56,23 @@ describe('signInErrorPath', () => {
 });
 
 describe('overviewLink', () => {
-  it('opens a Performance Overview with a query parameter on the current page', () => {
-    const id = performanceIdOf('5d34142f-5d7d-4ea8-9e80-2d9b7a5e4c11');
+  it('opens an Event Overview with a query parameter on the current page', () => {
+    const id = eventIdOf('5d34142f-5d7d-4ea8-9e80-2d9b7a5e4c11');
     if (id === null) throw new Error('the id is valid');
     expect(overviewLink(id)).toBe('?overview=5d34142f-5d7d-4ea8-9e80-2d9b7a5e4c11');
   });
 });
 
 describe('playthroughPath and playthroughOptionsOf', () => {
-  const id = performanceIdOf('5d34142f-5d7d-4ea8-9e80-2d9b7a5e4c11');
-  if (id === null) throw new Error('test id is not a Performance id');
+  const id = eventIdOf('5d34142f-5d7d-4ea8-9e80-2d9b7a5e4c11');
+  if (id === null) throw new Error('test id is not an Event id');
 
-  it('addresses a Play-through of the Performance, carrying both options', () => {
+  it('addresses a Play-through of the Event, carrying both options', () => {
     expect(playthroughPath(id, { skipEmpty: false, preferVoicePart: false })).toBe(
-      '/performances/5d34142f-5d7d-4ea8-9e80-2d9b7a5e4c11/play?skip-empty=0&prefer-voice-part=0',
+      '/events/5d34142f-5d7d-4ea8-9e80-2d9b7a5e4c11/play?skip-empty=0&prefer-voice-part=0',
     );
     expect(playthroughPath(id, { skipEmpty: true, preferVoicePart: true })).toBe(
-      '/performances/5d34142f-5d7d-4ea8-9e80-2d9b7a5e4c11/play?skip-empty=1&prefer-voice-part=1',
+      '/events/5d34142f-5d7d-4ea8-9e80-2d9b7a5e4c11/play?skip-empty=1&prefer-voice-part=1',
     );
   });
 
@@ -99,8 +99,8 @@ describe('playthroughPath and playthroughOptionsOf', () => {
 });
 
 describe('homeOverviewPath', () => {
-  it('opens a Performance Overview on Home, from a page that is not under it', () => {
-    const id = performanceIdOf('5d34142f-5d7d-4ea8-9e80-2d9b7a5e4c11');
+  it('opens an Event Overview on Home, from a page that is not under it', () => {
+    const id = eventIdOf('5d34142f-5d7d-4ea8-9e80-2d9b7a5e4c11');
     if (id === null) throw new Error('the id is valid');
     expect(homeOverviewPath(id)).toBe('/?overview=5d34142f-5d7d-4ea8-9e80-2d9b7a5e4c11');
   });
@@ -113,9 +113,9 @@ describe('withoutOverview', () => {
   });
 });
 
-describe('performanceActionPath', () => {
-  it('addresses a Performance action, which works from any page', () => {
-    expect(performanceActionPath('create')).toBe('/performances?/create');
+describe('eventActionPath', () => {
+  it('addresses an Event action, which works from any page', () => {
+    expect(eventActionPath('create')).toBe('/events?/create');
   });
 });
 

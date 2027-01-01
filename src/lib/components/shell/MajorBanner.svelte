@@ -2,7 +2,7 @@
   // Across the top of every screen: the closest upcoming Major Performance, one tap from its Overview.
   import { ChevronRight, Star } from '@lucide/svelte';
   import { overviewLink } from '../../core/paths';
-  import type { MajorBanner } from '../../core/performances';
+  import type { MajorBanner } from '../../core/events';
 
   const { banner }: { readonly banner: MajorBanner } = $props();
 </script>

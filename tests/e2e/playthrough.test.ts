@@ -1,24 +1,18 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import {
-  addPerformance,
-  addPiece,
-  addTrack,
-  removePerformancesNamed,
-  removePiecesTitled,
-} from './choir';
+import { addEvent, addPiece, addTrack, removeEventsNamed, removePiecesTitled } from './choir';
 import type { PieceId } from '../../src/lib/core/pieces';
 import { signInAsApprovedSinger } from './support';
 
 const unique = (): string => randomUUID().slice(0, 8);
 
 /** Everything a test arranges, removed at the end so the shared database is left as it was found. */
-const made: { performances: string[]; pieces: string[] } = { performances: [], pieces: [] };
+const made: { events: string[]; pieces: string[] } = { events: [], pieces: [] };
 
 test.afterEach(async () => {
-  await removePerformancesNamed(made.performances);
+  await removeEventsNamed(made.events);
   await removePiecesTitled(made.pieces);
-  made.performances = [];
+  made.events = [];
   made.pieces = [];
 });
 
@@ -30,13 +24,13 @@ const newPiece = async (title: string, seconds: number | null): Promise<PieceId>
   return id;
 };
 
-/** A Performance holding these Pieces in this order. */
-const newPerformance = (name: string, pieceIds: readonly PieceId[]): Promise<string> => {
-  made.performances.push(name);
-  return addPerformance(name, pieceIds);
+/** An Event holding these Pieces in this order. */
+const newEvent = (name: string, pieceIds: readonly PieceId[]): Promise<string> => {
+  made.events.push(name);
+  return addEvent(name, pieceIds);
 };
 
-/** Opens the Performance's Overview and presses Play, as a Singer starts every Play-through. */
+/** Opens the Event's Overview and presses Play, as a Singer starts every Play-through. */
 const playThrough = async (page: Page, id: string, name: string): Promise<void> => {
   await page.goto(`/?overview=${id}`);
   // Interacting before the page has hydrated loses the click.
@@ -45,7 +39,7 @@ const playThrough = async (page: Page, id: string, name: string): Promise<void> 
     .getByRole('dialog', { name })
     .getByRole('link', { name: /^Play through/ })
     .click();
-  await expect(page).toHaveURL(new RegExp(`/performances/${id}/play`));
+  await expect(page).toHaveURL(new RegExp(`/events/${id}/play`));
 };
 
 const player = (page: Page) => page.getByTestId('player');
@@ -57,7 +51,7 @@ test.describe('a Play-through', () => {
   }) => {
     const name = `Concert ${unique()}`;
     const [first, empty, last] = [`First ${unique()}`, `Empty ${unique()}`, `Last ${unique()}`];
-    const id = await newPerformance(name, [
+    const id = await newEvent(name, [
       await newPiece(first, 2),
       await newPiece(empty, null),
       await newPiece(last, 1),
@@ -92,7 +86,7 @@ test.describe('a Play-through', () => {
   }) => {
     const name = `Recital ${unique()}`;
     const [first, second, third] = [`One ${unique()}`, `Two ${unique()}`, `Three ${unique()}`];
-    const id = await newPerformance(name, [
+    const id = await newEvent(name, [
       await newPiece(first, 3),
       await newPiece(second, 3),
       await newPiece(third, 1),
@@ -125,14 +119,14 @@ test.describe('a Play-through', () => {
   }) => {
     const name = `Evensong ${unique()}`;
     const [first, empty] = [`Anthem ${unique()}`, `Psalm ${unique()}`];
-    const id = await newPerformance(name, [await newPiece(first, 3), await newPiece(empty, null)]);
+    const id = await newEvent(name, [await newPiece(first, 3), await newPiece(empty, null)]);
     await signInAsApprovedSinger(context);
     await playThrough(page, id, name);
 
     await page.getByRole('button', { name: 'Options' }).click();
     await page.getByRole('switch', { name: 'Skip Pieces with nothing to play' }).click();
 
-    await expect(page).toHaveURL(`/performances/${id}/play?skip-empty=1&prefer-voice-part=0`);
+    await expect(page).toHaveURL(`/events/${id}/play?skip-empty=1&prefer-voice-part=0`);
     // The rest of the run follows the new option: the empty Piece is skipped, so this is the last.
     await expect(page.getByTestId('up-next')).toHaveText('Last Piece');
   });

@@ -4,7 +4,7 @@ import { Effect, Schema } from 'effect';
 import { SqlClient } from 'effect/sql';
 import { choirTimeZoneOf } from '../../lib/core/choir-time';
 import { colourThemes } from '../../lib/core/colour-theme';
-import { majorBannerMaxDays } from '../../lib/core/performances';
+import { majorBannerMaxDays } from '../../lib/core/events';
 import { rowAs } from '../database';
 import { Nothing } from '../inputs';
 import { method } from '../method';

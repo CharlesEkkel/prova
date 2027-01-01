@@ -2,7 +2,7 @@
   import { enhance } from '$app/forms';
   import { AlertDialog } from 'bits-ui';
   import { CalendarPlus, Pencil, Plus, Trash } from '@lucide/svelte';
-  import AddToPerformancesDialog from '../../../lib/components/performances/AddToPerformancesDialog.svelte';
+  import AddToEventsDialog from '../../../lib/components/events/AddToEventsDialog.svelte';
   import AlertMessage from '../../../lib/components/AlertMessage.svelte';
   import PieceFormDialog from '../../../lib/components/PieceFormDialog.svelte';
   import PieceLink from '../../../lib/components/PieceLink.svelte';
@@ -12,7 +12,7 @@
   import Modal from '../../../lib/components/ui/Modal.svelte';
   import { card } from '../../../lib/components/ui/styles';
   import { actionPath, formActions } from '../../../lib/core/paths';
-  import { addToPerformanceChoices, upcomingWith } from '../../../lib/core/performances';
+  import { addToEventChoices, upcomingWith } from '../../../lib/core/events';
   import { pieceDialogCopy, type RepertoireEntry } from '../../../lib/core/pieces';
   import { closeOnSuccess } from '../../../lib/shell/enhance';
   import type { ActionData, PageData } from './$types';
@@ -21,20 +21,18 @@
 
   type Dialog =
     | { readonly kind: 'new' }
-    | { readonly kind: 'edit' | 'delete' | 'add-to-performances'; readonly piece: RepertoireEntry };
+    | { readonly kind: 'edit' | 'delete' | 'add-to-events'; readonly piece: RepertoireEntry };
   const dialog = createDialogState<Dialog>();
   const current = $derived(dialog.current);
   const subjectOf = (shown: Dialog): RepertoireEntry | null =>
     shown.kind === 'new' ? null : shown.piece;
   const copy = $derived(
-    current === null || current.kind === 'add-to-performances'
+    current === null || current.kind === 'add-to-events'
       ? null
       : pieceDialogCopy(current.kind, subjectOf(current)),
   );
-  const performancesOf = (piece: RepertoireEntry) =>
-    data.performanceEntries
-      .filter(({ pieceId }) => pieceId === piece.id)
-      .map(({ performanceId }) => performanceId);
+  const eventsOf = (piece: RepertoireEntry) =>
+    data.eventEntries.filter(({ pieceId }) => pieceId === piece.id).map(({ eventId }) => eventId);
   const closeIfDone = closeOnSuccess(dialog.close);
 
   // A refusal is shown inside the open dialog. Reopening a dialog does not bring back the last one's.
@@ -59,14 +57,14 @@
           },
         ]
       : []),
-    ...(data.mayAddToPerformances
+    ...(data.mayAddToEvents
       ? [
           {
-            key: 'add-to-performances',
-            label: 'Add to a Performance…',
+            key: 'add-to-events',
+            label: 'Add to an Event…',
             icon: CalendarPlus,
             run: () => {
-              openDialog({ kind: 'add-to-performances', piece });
+              openDialog({ kind: 'add-to-events', piece });
             },
           },
         ]
@@ -110,16 +108,14 @@
   <ul class="flex flex-col gap-2" aria-label="Pieces">
     {#each data.pieces as piece (piece.id)}
       {const rowActions = $derived(actionsOf(piece))}
-      {const performances = $derived(
-        upcomingWith(piece.id, data.performanceEntries, data.performances),
-      )}
+      {const events = $derived(upcomingWith(piece.id, data.eventEntries, data.events))}
       <li data-testid="piece">
         <div class="{card} {rowActions.length === 0 ? '' : 'pr-1'}">
           {#if rowActions.length === 0}
-            <PieceLink {piece} {performances} />
+            <PieceLink {piece} {events} />
           {:else}
             <ManageMenu actions={rowActions} label="Actions for {piece.title}">
-              <PieceLink {piece} {performances} />
+              <PieceLink {piece} {events} />
             </ManageMenu>
           {/if}
         </div>
@@ -128,13 +124,13 @@
   </ul>
 </div>
 
-{#if current?.kind === 'add-to-performances'}
-  <AddToPerformancesDialog
+{#if current?.kind === 'add-to-events'}
+  <AddToEventsDialog
     open
     onClose={dialog.close}
     pieceId={current.piece.id}
     pieceTitle={current.piece.title}
-    choices={addToPerformanceChoices(data.performances, performancesOf(current.piece), new Date())}
+    choices={addToEventChoices(data.events, eventsOf(current.piece), new Date())}
     choirTimeZone={data.choirTimeZone}
   />
 {/if}

@@ -1,13 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import {
-  addPerformance,
-  addPiece,
-  owner,
-  removePerformancesNamed,
-  removePiecesTitled,
-  valueOf,
-} from './choir';
+import { addEvent, addPiece, owner, removeEventsNamed, removePiecesTitled, valueOf } from './choir';
 import { signInAsApprovedSinger, signInAsSingerWith } from './support';
 
 // The banner shows the closest Major Performance of the whole choir, which the tests share, so this
@@ -30,14 +23,14 @@ test.describe('Major Performances', () => {
     ids.piece = piece;
     const year = (when: number) =>
       [`${when.toString()}-06-01T18:00:00Z`, `${when.toString()}-06-01T20:00:00Z`] as const;
-    await addPerformance(further, [piece], ...year(2042), '', true);
-    await addPerformance(over, [piece], ...year(2001), '', true);
-    ids.closer = await addPerformance(closer, [piece], ...year(2041));
+    await addEvent(further, [piece], ...year(2042), '', true);
+    await addEvent(over, [piece], ...year(2001), '', true);
+    ids.closer = await addEvent(closer, [piece], ...year(2041));
   });
 
   test.afterAll(async () => {
     await valueOf((await owner()).call('setMajorBannerDays', { days: 14 }));
-    await removePerformancesNamed([closer, further, over]);
+    await removeEventsNamed([closer, further, over]);
     await removePiecesTitled([title]);
   });
 
@@ -140,13 +133,13 @@ test.describe('Major Performances', () => {
     await expect(row.getByText('Major', { exact: true })).toHaveCount(2);
     await expect(row).toContainText(closer);
     await expect(row).toContainText(further);
-    // Past Performances are left off the row.
+    // Past Events are left off the row.
     await expect(row).not.toContainText(over);
     await expect(page.getByRole('button', { name: /^Actions for/ })).toHaveCount(0);
   });
 
   test('there is no banner when none to come is major', async ({ page, context }) => {
-    await removePerformancesNamed([closer, further]);
+    await removeEventsNamed([closer, further]);
     await signInAsApprovedSinger(context);
 
     await open(page, '/');

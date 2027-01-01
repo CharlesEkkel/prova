@@ -1,7 +1,7 @@
 import { error, redirect } from '@sveltejs/kit';
 import { Effect } from 'effect';
 import { homeOverviewPath, paths, playthroughOptionsOf } from '../../../../../lib/core/paths';
-import { performanceIdOf } from '../../../../../lib/core/performances';
+import { eventIdOf } from '../../../../../lib/core/events';
 import { choirScoreOf } from '../../../../../lib/core/scores';
 import { ask } from '../../../../../lib/shell/backend';
 import { valueOrNull } from '../../../../../lib/shell/run';
@@ -9,32 +9,29 @@ import type { PageServerLoad } from './$types';
 
 const unavailable = 'The Play-through could not be loaded. Try again in a moment.';
 
-// The Play-through player: a Performance's Pieces in running order, each with its Practice Tracks
+// The Play-through player: an Event's Pieces in running order, each with its Practice Tracks
 // and choir score, as they are now. The run plays these and does not reload them as it goes.
 export const load: PageServerLoad = async ({ locals: { visitor, services }, params, url }) => {
   // The gate lets only a ready Singer in here; anyone else goes back through it.
   if (visitor.stage !== 'ready') redirect(303, paths.home);
-  const id = performanceIdOf(params.performanceId);
-  if (id === null) error(404, 'There is no such Performance.');
+  const id = eventIdOf(params.eventId);
+  if (id === null) error(404, 'There is no such Event.');
 
   const [loaded, voiceParts] = await Promise.all([
-    // Wrapped, so a failed load (null) is told apart from a Performance that is not there.
-    valueOrNull(
-      services,
-      ask('performance', { id }).pipe(Effect.map((performance) => ({ performance }))),
-    ),
+    // Wrapped, so a failed load (null) is told apart from an Event that is not there.
+    valueOrNull(services, ask('event', { id }).pipe(Effect.map((event) => ({ event })))),
     valueOrNull(services, ask('voiceParts')),
   ]);
   if (loaded === null || voiceParts === null) error(503, unavailable);
-  const { performance } = loaded;
-  if (performance === null) error(404, 'There is no such Performance.');
+  const { event } = loaded;
+  if (event === null) error(404, 'There is no such Event.');
 
   // The player needs each track's length and label, and each Piece's Scores, beyond what the
   // running order carries.
   const pieces = await valueOrNull(
     services,
     Effect.all(
-      performance.pieces.map(({ id: pieceId, title, composer }) =>
+      event.pieces.map(({ id: pieceId, title, composer }) =>
         Effect.all([
           ask('practiceTracks', { piece: pieceId }),
           ask('scores', { piece: pieceId }),
@@ -54,7 +51,7 @@ export const load: PageServerLoad = async ({ locals: { visitor, services }, para
   if (pieces === null) error(503, unavailable);
 
   return {
-    performance: { id, name: performance.name },
+    event: { id, name: event.name },
     pieces,
     voiceParts,
     voicePartId: visitor.voicePart.id,

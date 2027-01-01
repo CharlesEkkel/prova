@@ -1,13 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import {
-  addPerformance,
-  addPiece,
-  owner,
-  removePerformancesNamed,
-  removePiecesTitled,
-  valueOf,
-} from './choir';
+import { addEvent, addPiece, owner, removeEventsNamed, removePiecesTitled, valueOf } from './choir';
 import type { PieceId } from '../../src/lib/core/pieces';
 import {
   isDesktopLayout,
@@ -19,12 +12,12 @@ import {
 const unique = (): string => randomUUID().slice(0, 8);
 
 /** What a test adds, removed afterwards so the shared database is left as it was found. */
-const made: { performances: string[]; pieces: string[] } = { performances: [], pieces: [] };
+const made: { events: string[]; pieces: string[] } = { events: [], pieces: [] };
 
 test.afterEach(async () => {
-  await removePerformancesNamed(made.performances);
+  await removeEventsNamed(made.events);
   await removePiecesTitled(made.pieces);
-  made.performances = [];
+  made.events = [];
   made.pieces = [];
 });
 
@@ -33,15 +26,15 @@ const newPiece = (title: string): Promise<PieceId> => {
   return addPiece(title);
 };
 
-/** A Performance holding these Pieces in this order. */
-const newPerformance = (
+/** An Event holding these Pieces in this order. */
+const newEvent = (
   name: string,
   pieceIds: readonly PieceId[] = [],
   startsAt?: string,
   endsAt?: string,
 ): Promise<string> => {
-  made.performances.push(name);
-  return addPerformance(name, pieceIds, startsAt, endsAt);
+  made.events.push(name);
+  return addEvent(name, pieceIds, startsAt, endsAt);
 };
 
 const settle = async (page: Page): Promise<void> => {
@@ -49,13 +42,13 @@ const settle = async (page: Page): Promise<void> => {
   await page.waitForLoadState('networkidle');
 };
 
-test.describe('creating a Performance', () => {
+test.describe('creating an Event', () => {
   test('lets a Singer with append create one from the sidebar, with its first Pieces', async ({
     page,
     context,
   }) => {
     const name = `Spring ${unique()}`;
-    made.performances.push(name);
+    made.events.push(name);
     const [first, second] = [`Ave ${unique()}`, `Gloria ${unique()}`];
     await newPiece(first);
     await newPiece(second);
@@ -64,8 +57,8 @@ test.describe('creating a Performance', () => {
     await settle(page);
 
     const navigation = await openNavigation(page);
-    await navigation.getByRole('button', { name: 'New Performance' }).click();
-    const dialog = page.getByRole('dialog', { name: 'New Performance' });
+    await navigation.getByRole('button', { name: 'New Event' }).click();
+    const dialog = page.getByRole('dialog', { name: 'New Event' });
     await dialog.getByLabel('Name').fill(name);
     await dialog.getByLabel('Starts').fill('2030-05-01T19:00');
     await dialog.getByLabel('Ends').fill('2030-05-01T21:00');
@@ -74,7 +67,7 @@ test.describe('creating a Performance', () => {
     await dialog.getByRole('checkbox', { name: new RegExp(second) }).click();
     await dialog.getByLabel('Find Pieces').fill(first);
     await dialog.getByRole('checkbox', { name: new RegExp(first) }).click();
-    await dialog.getByRole('button', { name: 'Add Performance' }).click();
+    await dialog.getByRole('button', { name: 'Add Event' }).click();
 
     await expect(dialog).toBeHidden();
     const overview = page.getByRole('dialog', { name });
@@ -91,14 +84,14 @@ const openOverview = async (page: Page, id: string) => {
   await settle(page);
 };
 
-test.describe('the Performance Overview', () => {
+test.describe('the Event Overview', () => {
   test('lists the Pieces in order, with no menus for a Singer with only read', async ({
     page,
     context,
   }) => {
     const name = `Read only ${unique()}`;
     const [first, second] = [`One ${unique()}`, `Two ${unique()}`];
-    const id = await newPerformance(name, [await newPiece(first), await newPiece(second)]);
+    const id = await newEvent(name, [await newPiece(first), await newPiece(second)]);
     await signInAsApprovedSinger(context);
 
     await openOverview(page, id);
@@ -114,7 +107,7 @@ test.describe('the Performance Overview', () => {
   test('opens a Piece from its row', async ({ page, context }) => {
     const name = `Rows ${unique()}`;
     const title = `Opened ${unique()}`;
-    const id = await newPerformance(name, [await newPiece(title)]);
+    const id = await newEvent(name, [await newPiece(title)]);
     await signInAsApprovedSinger(context);
     await openOverview(page, id);
 
@@ -127,19 +120,16 @@ test.describe('the Performance Overview', () => {
     await expect(page.getByRole('dialog')).toBeHidden();
   });
 
-  test('lets a Singer with update remove a Piece from this Performance', async ({
-    page,
-    context,
-  }) => {
+  test('lets a Singer with update remove a Piece from this Event', async ({ page, context }) => {
     const name = `Remove ${unique()}`;
     const [kept, gone] = [`Kept ${unique()}`, `Gone ${unique()}`];
-    const id = await newPerformance(name, [await newPiece(kept), await newPiece(gone)]);
+    const id = await newEvent(name, [await newPiece(kept), await newPiece(gone)]);
     await signInAsSingerWith(context, ['update']);
     await openOverview(page, id);
 
     const overview = page.getByRole('dialog', { name });
     await overview.getByRole('button', { name: `Actions for ${gone}` }).click();
-    await page.getByRole('menuitem', { name: 'Remove from this Performance' }).click();
+    await page.getByRole('menuitem', { name: 'Remove from this Event' }).click();
 
     await expect(overview.getByRole('listitem')).toHaveText([new RegExp(`1.*${kept}`)]);
   });
@@ -150,7 +140,7 @@ test.describe('the Performance Overview', () => {
   }) => {
     const name = `Order ${unique()}`;
     const [first, second] = [`First ${unique()}`, `Second ${unique()}`];
-    const id = await newPerformance(name, [await newPiece(first), await newPiece(second)]);
+    const id = await newEvent(name, [await newPiece(first), await newPiece(second)]);
     await signInAsSingerWith(context, ['update']);
     await openOverview(page, id);
 
@@ -171,23 +161,23 @@ test.describe('the Performance Overview', () => {
     ]);
   });
 
-  test('lets a Singer with update edit a past Performance', async ({ page, context }) => {
+  test('lets a Singer with update edit a past Event', async ({ page, context }) => {
     const name = `Past ${unique()}`;
     const renamed = `Renamed ${unique()}`;
-    made.performances.push(renamed);
-    const id = await newPerformance(name, [], '2020-06-01T18:00:00Z', '2020-06-01T20:00:00Z');
+    made.events.push(renamed);
+    const id = await newEvent(name, [], '2020-06-01T18:00:00Z', '2020-06-01T20:00:00Z');
     await signInAsSingerWith(context, ['update']);
     await openOverview(page, id);
 
     await page.getByRole('button', { name: `Actions for ${name}` }).click();
-    await page.getByRole('menuitem', { name: 'Edit Performance…' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Edit Performance' });
+    await page.getByRole('menuitem', { name: 'Edit Event…' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Edit Event' });
     await dialog.getByLabel('Name').fill(renamed);
     // Entered and shown in the Choir Time Zone, whichever it is.
     await dialog.getByLabel('Starts').fill('2020-06-01T18:00');
     await dialog.getByLabel('Ends').fill('2020-06-01T20:00');
     await dialog.getByLabel('Venue (optional)').fill('Chapel');
-    await dialog.getByRole('button', { name: 'Save Performance' }).click();
+    await dialog.getByRole('button', { name: 'Save Event' }).click();
 
     await expect(dialog).toBeHidden();
     const overview = page.getByRole('dialog', { name: renamed });
@@ -196,15 +186,15 @@ test.describe('the Performance Overview', () => {
 
   test('shows an end before the start inside the edit dialog', async ({ page, context }) => {
     const name = `Backwards ${unique()}`;
-    const id = await newPerformance(name);
+    const id = await newEvent(name);
     await signInAsSingerWith(context, ['update']);
     await openOverview(page, id);
 
     await page.getByRole('button', { name: `Actions for ${name}` }).click();
-    await page.getByRole('menuitem', { name: 'Edit Performance…' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Edit Performance' });
+    await page.getByRole('menuitem', { name: 'Edit Event…' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Edit Event' });
     await dialog.getByLabel('Ends').fill('2030-06-01T17:00');
-    await dialog.getByRole('button', { name: 'Save Performance' }).click();
+    await dialog.getByRole('button', { name: 'Save Event' }).click();
 
     await expect(dialog.getByRole('alert')).toHaveText(/end must come after its start/);
   });
@@ -215,15 +205,15 @@ test.describe('the Performance Overview', () => {
   }) => {
     const name = `Doomed ${unique()}`;
     const title = `Survivor ${unique()}`;
-    const id = await newPerformance(name, [await newPiece(title)]);
+    const id = await newEvent(name, [await newPiece(title)]);
     await signInAsSingerWith(context, ['delete']);
     await openOverview(page, id);
 
     await page.getByRole('button', { name: `Actions for ${name}` }).click();
-    await page.getByRole('menuitem', { name: 'Delete Performance…' }).click();
+    await page.getByRole('menuitem', { name: 'Delete Event…' }).click();
     const confirm = page.getByRole('alertdialog', { name: `Delete ${name}?` });
     await expect(confirm).toContainText('Its Pieces stay in the Repertoire.');
-    await confirm.getByRole('button', { name: 'Delete Performance' }).click();
+    await confirm.getByRole('button', { name: 'Delete Event' }).click();
 
     await expect(page.getByRole('dialog')).toBeHidden();
     await expect(page).toHaveURL(/\/repertoire$/);
@@ -236,8 +226,8 @@ const openPiece = async (page: Page, id: string) => {
   await settle(page);
 };
 
-test.describe('a Piece and its Performances', () => {
-  test('lets a Singer with update add a Piece to several Performances, at the end of each', async ({
+test.describe('a Piece and its Events', () => {
+  test('lets a Singer with update add a Piece to several Events, at the end of each', async ({
     page,
     context,
   }) => {
@@ -250,21 +240,21 @@ test.describe('a Piece and its Performances', () => {
       `Past ${unique()}`,
       `Already ${unique()}`,
     ];
-    const soonId = await newPerformance(
+    const soonId = await newEvent(
       soon,
       [await newPiece(held)],
       '2030-01-01T18:00:00Z',
       '2030-01-01T20:00:00Z',
     );
-    await newPerformance(later, [], '2030-02-01T18:00:00Z', '2030-02-01T20:00:00Z');
-    await newPerformance(past, [], '2020-01-01T18:00:00Z', '2020-01-01T20:00:00Z');
-    await newPerformance(already, [piece], '2030-03-01T18:00:00Z', '2030-03-01T20:00:00Z');
+    await newEvent(later, [], '2030-02-01T18:00:00Z', '2030-02-01T20:00:00Z');
+    await newEvent(past, [], '2020-01-01T18:00:00Z', '2020-01-01T20:00:00Z');
+    await newEvent(already, [piece], '2030-03-01T18:00:00Z', '2030-03-01T20:00:00Z');
     await signInAsSingerWith(context, ['update']);
     await openPiece(page, piece);
 
     await page.getByRole('button', { name: `Actions for ${title}` }).click();
-    await page.getByRole('menuitem', { name: 'Add to a Performance…' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Add to a Performance' });
+    await page.getByRole('menuitem', { name: 'Add to an Event…' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add to an Event' });
     // Upcoming first, soonest first, then past ones.
     const offered = dialog
       .locator('label')
@@ -282,7 +272,7 @@ test.describe('a Piece and its Performances', () => {
     await dialog.getByRole('button', { name: 'Add' }).click();
 
     await expect(dialog).toBeHidden();
-    const listed = page.getByRole('region', { name: 'In Performances' }).getByRole('link');
+    const listed = page.getByRole('region', { name: 'In Events' }).getByRole('link');
     await expect(listed).toHaveText([soon, already, past]);
 
     await openPieceOverview(page, soonId);
@@ -292,32 +282,32 @@ test.describe('a Piece and its Performances', () => {
     ]);
   });
 
-  test('offers Add to a Performance from the Piece’s row in the Repertoire too', async ({
+  test('offers Add to an Event from the Piece’s row in the Repertoire too', async ({
     page,
     context,
   }) => {
     const title = `From the list ${unique()}`;
     const name = `Listed in ${unique()}`;
     const piece = await newPiece(title);
-    await newPerformance(name);
+    await newEvent(name);
     await signInAsSingerWith(context, ['update']);
     await page.goto('/repertoire');
     await settle(page);
 
     await page.getByRole('button', { name: `Actions for ${title}` }).click();
-    await page.getByRole('menuitem', { name: 'Add to a Performance…' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Add to a Performance' });
+    await page.getByRole('menuitem', { name: 'Add to an Event…' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add to an Event' });
     await dialog.getByRole('checkbox', { name: new RegExp(name) }).click();
     await dialog.getByRole('button', { name: 'Add' }).click();
     await expect(dialog).toBeHidden();
 
     await openPiece(page, piece);
-    await expect(
-      page.getByRole('region', { name: 'In Performances' }).getByRole('link'),
-    ).toHaveText([name]);
+    await expect(page.getByRole('region', { name: 'In Events' }).getByRole('link')).toHaveText([
+      name,
+    ]);
   });
 
-  test('does not offer Add to a Performance without update', async ({ page, context }) => {
+  test('does not offer Add to an Event without update', async ({ page, context }) => {
     const title = `Not mine ${unique()}`;
     const piece = await newPiece(title);
     await signInAsSingerWith(context, ['append']);
@@ -326,18 +316,18 @@ test.describe('a Piece and its Performances', () => {
     await expect(page.getByRole('button', { name: `Actions for ${title}` })).toHaveCount(0);
   });
 
-  test('lists the Performances a Piece is in on its page, each opening its Overview', async ({
+  test('lists the Events a Piece is in on its page, each opening its Overview', async ({
     page,
     context,
   }) => {
     const title = `Listed ${unique()}`;
     const name = `Gala ${unique()}`;
     const piece = await newPiece(title);
-    await newPerformance(name, [piece]);
+    await newEvent(name, [piece]);
     await signInAsApprovedSinger(context);
     await openPiece(page, piece);
 
-    await page.getByRole('region', { name: 'In Performances' }).getByRole('link', { name }).click();
+    await page.getByRole('region', { name: 'In Events' }).getByRole('link', { name }).click();
 
     await expect(page.getByRole('dialog', { name })).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
@@ -350,10 +340,10 @@ const openPieceOverview = async (page: Page, id: string) => {
 };
 
 test.describe('the sidebar', () => {
-  test('lists upcoming Performances first and past ones as archived', async ({ page, context }) => {
+  test('lists upcoming Events first and past ones as archived', async ({ page, context }) => {
     const [past, upcoming] = [`Was ${unique()}`, `Will ${unique()}`];
-    await newPerformance(past, [], '2020-01-01T18:00:00Z', '2020-01-01T20:00:00Z');
-    await newPerformance(upcoming, [], '2030-01-01T18:00:00Z', '2030-01-01T20:00:00Z');
+    await newEvent(past, [], '2020-01-01T18:00:00Z', '2020-01-01T20:00:00Z');
+    await newEvent(upcoming, [], '2030-01-01T18:00:00Z', '2030-01-01T20:00:00Z');
     await signInAsApprovedSinger(context);
     await page.goto('/repertoire');
 
@@ -362,7 +352,7 @@ test.describe('the sidebar', () => {
       .getByRole('link')
       .filter({ hasText: new RegExp(`${past}|${upcoming}`) });
     await expect(links).toHaveText([new RegExp(upcoming), new RegExp(`${past}.*archived`)]);
-    await expect(navigation.getByRole('button', { name: 'New Performance' })).toHaveCount(0);
+    await expect(navigation.getByRole('button', { name: 'New Event' })).toHaveCount(0);
   });
 });
 
@@ -374,12 +364,12 @@ test.describe('the Choir Time Zone', () => {
     await valueOf((await owner()).call('setChoirTimeZone', { choirTimeZone: 'UTC' }));
   });
 
-  test('is set in Appearance by a Singer with manage-users, and Performance times follow it', async ({
+  test('is set in Appearance by a Singer with manage-users, and Event times follow it', async ({
     page,
     context,
   }) => {
     const name = `Sydney ${unique()}`;
-    const id = await newPerformance(name, [], '2030-06-01T18:00:00Z', '2030-06-01T20:00:00Z');
+    const id = await newEvent(name, [], '2030-06-01T18:00:00Z', '2030-06-01T20:00:00Z');
     await signInAsSingerWith(context, ['manage-users']);
     await page.goto('/admin/appearance');
     await settle(page);

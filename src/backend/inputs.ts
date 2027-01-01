@@ -1,6 +1,6 @@
 // The ids and other values the methods take, each checked as it arrives.
 import { Schema } from 'effect';
-import { isPerformanceId } from '../lib/core/performances';
+import { isEventId } from '../lib/core/events';
 import { isPieceId } from '../lib/core/pieces';
 import { isTrackId } from '../lib/core/practice-tracks';
 import { isScoreId } from '../lib/core/scores';
@@ -10,7 +10,7 @@ export const Id = Schema.String.check(Schema.isUUID());
 export const PieceIdSchema = Schema.declare(isPieceId);
 export const TrackIdSchema = Schema.declare(isTrackId);
 export const ScoreIdSchema = Schema.declare(isScoreId);
-export const PerformanceIdSchema = Schema.declare(isPerformanceId);
+export const EventIdSchema = Schema.declare(isEventId);
 export const Count = Schema.Int;
 
 /** A Date that is a real moment. */

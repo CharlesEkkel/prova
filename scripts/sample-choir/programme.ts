@@ -105,7 +105,7 @@ export const pieces = [
 
 type Title = (typeof pieces)[number]['title'];
 
-export type SamplePerformance = {
+export type SampleEvent = {
   readonly name: string;
   /** Days from the day this is run; before it when negative. */
   readonly inDays: number;
@@ -116,7 +116,7 @@ export type SamplePerformance = {
   readonly pieces: readonly Title[];
 };
 
-export const performances: readonly SamplePerformance[] = [
+export const events: readonly SampleEvent[] = [
   {
     name: 'Evensong',
     inDays: -21,
