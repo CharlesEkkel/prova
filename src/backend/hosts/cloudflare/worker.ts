@@ -20,8 +20,8 @@ export type Env = {
   readonly LOCATION_HINT?: DurableObjectLocationHint;
   /** Separated by commas or spaces. Without it the owner list stays as it is; empty clears it. */
   readonly OWNER_EMAILS?: string;
-  readonly PUBLIC_UPLOAD_LIMIT_MIB?: string;
-  readonly PUBLIC_SCORE_UPLOAD_LIMIT_MIB?: string;
+  readonly UPLOAD_LIMIT_MIB?: string;
+  readonly SCORE_UPLOAD_LIMIT_MIB?: string;
 };
 
 const ownerEmailsIn = (setting: string | undefined): readonly string[] | null =>
@@ -39,8 +39,8 @@ export class ChoirDatabase extends DurableObject<Env> {
         Layer.succeed(
           UploadLimits,
           uploadLimitsFrom({
-            track: env.PUBLIC_UPLOAD_LIMIT_MIB,
-            score: env.PUBLIC_SCORE_UPLOAD_LIMIT_MIB,
+            track: env.UPLOAD_LIMIT_MIB,
+            score: env.SCORE_UPLOAD_LIMIT_MIB,
           }),
         ),
       ),
@@ -53,6 +53,28 @@ export class ChoirDatabase extends DurableObject<Env> {
 
   ask(name: keyof EveryMethod, token: string | null, input: unknown): Promise<Reply> {
     return this.#runtime.runPromise(dispatch(everyMethod[name], token, input));
+  }
+
+  /**
+   * Puts the whole database back to how it was at a time in the last 30 days, or at a bookmark.
+   * Answers with a bookmark for just before, which undoes it.
+   */
+  async restore(point: Date | string): Promise<string> {
+    const { storage } = this.ctx;
+    const bookmark = typeof point === 'string' ? point : await storage.getBookmarkForTime(point);
+    const undo = await storage.onNextSessionRestoreBookmark(bookmark);
+    // It happens when the object starts again, so stop it, once the answer has gone.
+    setTimeout(() => {
+      this.ctx.abort('restoring the database');
+    }, 100);
+    return undo;
+  }
+}
+
+/** For whoever runs the deployment, never for the app: only a binding that names it can reach it. */
+export class Operations extends WorkerEntrypoint<Env> {
+  restore(point: Date | string): Promise<string> {
+    return this.env.CHOIR.getByName('choir').restore(point);
   }
 }
 

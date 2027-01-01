@@ -1,62 +1,73 @@
-// Shell: reading a posted form. Every command decodes its form once, here, and works with the
-// decoded value from then on; anything missing or malformed becomes the command's own `invalid`.
+// Shell: form actions. A command reads its form once, here, and asks the backend; whatever it is
+// refused with stays a typed error until `action` turns it into the message the page shows.
 import { fail, type ActionFailure } from '@sveltejs/kit';
-import { Effect, Schema } from 'effect';
-import type { DatabaseRefusal } from '../core/voice-parts';
-import type { UploadTicket } from './storage';
-import type { Supabase } from './supabase';
+import { Effect, Result, Schema, type Layer } from 'effect';
+import { Invalid, type Refusal } from '../../backend/refusals';
+import type { Services } from './backend';
+import type { MessageFor } from './messages';
 
-/** Decodes the form in `request` with `schema`, or fails with `invalid`. */
-export const decodeForm =
-  <A, I, Invalid>(schema: Schema.Codec<A, I>, invalid: Invalid) =>
-  (request: Request): Effect.Effect<A, Invalid> =>
-    Effect.tryPromise(() => request.formData()).pipe(
-      Effect.flatMap((form) => Schema.decodeUnknownEffect(schema)(Object.fromEntries(form))),
-      Effect.mapError((): Invalid => invalid),
-    );
-
-const DatabaseError = Schema.Struct({
-  code: Schema.optionalKey(Schema.String),
-  hint: Schema.optionalKey(Schema.NullOr(Schema.String)),
-});
-const isDatabaseError = Schema.is(DatabaseError);
-
-/** What the database said when it refused a call, or nothing when `cause` is not one of its refusals. */
-export const refusalOf = (cause: unknown): DatabaseRefusal => (isDatabaseError(cause) ? cause : {});
-
-export type Refusal = ActionFailure<{ readonly problem: string }>;
-
-/** A command: reads its form, asks the database, and says why if it was refused. */
-type Command<A, Problem> = (supabase: Supabase, request: Request) => Effect.Effect<A, Problem>;
+export type Command<A = unknown> = (request: Request) => Effect.Effect<A, Refusal, Services>;
 
 /**
- * Runs commands as form actions: what they answer, or a refusal carrying the message to show for
- * the problem they failed with.
+ * Decodes the form in `request`. A field that repeats is named in `lists`: `{ pieces: 'piece' }`
+ * gathers every `piece` into `pieces`.
  */
-export const formRunner = <Problem extends string>(messages: Readonly<Record<Problem, string>>) => {
-  const run = <A>(effect: Effect.Effect<A, Problem>): Promise<A | Refusal> =>
-    Effect.runPromise(
-      effect.pipe(
-        Effect.match({
-          onFailure: (problem): Refusal => fail(400, { problem: messages[problem] }),
-          onSuccess: (answer) => answer,
-        }),
-      ),
-    );
-  return {
-    /** The form action that changes something: success, or a refusal. */
-    command: (
-      command: Command<unknown, Problem>,
-      supabase: Supabase,
-      request: Request,
-    ): Promise<{ readonly ok: true } | Refusal> =>
-      run(command(supabase, request).pipe(Effect.as({ ok: true } as const))),
-    /** The form action that answers an upload ticket, or a refusal. */
-    ticket: (
-      issue: Command<UploadTicket, Problem>,
-      supabase: Supabase,
-      request: Request,
-    ): Promise<{ readonly ticket: UploadTicket } | Refusal> =>
-      run(issue(supabase, request).pipe(Effect.map((ticket) => ({ ticket })))),
-  };
+const readForm = <A>(
+  schema: Schema.ConstraintDecoder<A>,
+  lists: Readonly<Record<string, string>>,
+  request: Request,
+): Effect.Effect<A, Invalid> =>
+  Effect.tryPromise(() => request.formData()).pipe(
+    Effect.flatMap((form) =>
+      Schema.decodeUnknownEffect(schema)({
+        ...Object.fromEntries(form),
+        ...Object.fromEntries(
+          Object.entries(lists).map(([field, name]) => [field, form.getAll(name)]),
+        ),
+      }),
+    ),
+    Effect.mapError(() => new Invalid({ rule: 'input' })),
+  );
+
+/** A command that reads its form as `schema`, then does `run` with what it said. */
+export const command =
+  <Input, A>(
+    schema: Schema.ConstraintDecoder<Input>,
+    run: (input: Input) => Effect.Effect<A, Refusal, Services>,
+    lists: Readonly<Record<string, string>> = {},
+  ): Command<A> =>
+  (request) =>
+    readForm(schema, lists, request).pipe(Effect.flatMap(run));
+
+type ActionEvent = {
+  readonly locals: { readonly services: Layer.Layer<Services> };
+  readonly request: Request;
 };
+export type Refused = ActionFailure<{ readonly problem: string }>;
+
+const done = () => ({ ok: true }) as const;
+
+/** A command as a form action: what `answer` makes of its value, or a refusal with its message. */
+export function action(
+  command: Command,
+  messageFor: MessageFor,
+): (event: ActionEvent) => Promise<{ readonly ok: true } | Refused>;
+export function action<A, B>(
+  command: Command<A>,
+  messageFor: MessageFor,
+  answer: (value: A) => B,
+): (event: ActionEvent) => Promise<B | Refused>;
+export function action(
+  command: Command,
+  messageFor: MessageFor,
+  answer: (value: unknown) => unknown = done,
+) {
+  return async ({ locals, request }: ActionEvent): Promise<unknown> => {
+    const outcome = await Effect.runPromise(
+      Effect.result(Effect.provide(command(request), locals.services)),
+    );
+    return Result.isSuccess(outcome)
+      ? answer(outcome.success)
+      : fail(400, { problem: messageFor(outcome.failure) });
+  };
+}

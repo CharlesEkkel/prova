@@ -1,8 +1,7 @@
 <script lang="ts">
   // Upload a Score: a PDF, a label (which starts as the file's name) and, where the Singer may, "make
   // this the choir score". It says the accepted type and the limit before a file is chosen, checks the
-  // file before sending, and shows progress. The file goes to the bucket first; then the Score is
-  // registered (see ADR 0003).
+  // file before sending, and shows progress.
   import { refreshAll } from '$app/navigation';
   import type { PieceId } from '../../core/pieces';
   import { defaultScoreLabel, scoreLabelMaxLength, type ChoirChoice } from '../../core/scores';
@@ -77,7 +76,6 @@
         accepted: check.accepted,
         label,
         makeChoirScore: choirChoice !== 'unavailable' && makeChoir,
-        rules,
       },
       (value) => {
         fraction = value;

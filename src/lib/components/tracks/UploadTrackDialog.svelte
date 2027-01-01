@@ -2,7 +2,7 @@
   // Upload a Practice Track: the Voice Part (or All for a Combined Track), for a part whether it is
   // part-only or part-predominant (required), an optional label, and the audio file. It says the
   // accepted types and the limit before a file is chosen, checks the file before sending, and shows
-  // progress. The file goes to the bucket first; then the track is registered (see ADR 0003).
+  // progress.
   import { refreshAll } from '$app/navigation';
   import { RadioGroup, ToggleGroup } from 'bits-ui';
   import type { PieceId } from '../../core/pieces';
@@ -92,7 +92,6 @@
         voicePartId: combined ? null : part,
         kind,
         label,
-        rules,
       },
       (value) => {
         fraction = value;

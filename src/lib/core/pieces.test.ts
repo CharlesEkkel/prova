@@ -5,7 +5,6 @@ import {
   mayAddPiece,
   pieceActionsFor,
   pieceIdOf,
-  pieceProblemOf,
   removalSummary,
   repertoireOrder,
   tidyText,
@@ -55,17 +54,6 @@ describe('repertoireOrder', () => {
     const list = [entry('B'), entry('A')];
     repertoireOrder(list);
     expect(list.map(({ title }) => title)).toEqual(['B', 'A']);
-  });
-});
-
-describe('pieceProblemOf', () => {
-  it('maps the database refusals', () => {
-    expect(pieceProblemOf({ code: '42501' })).toBe('not-allowed');
-    expect(pieceProblemOf({ code: '23505' })).toBe('duplicate');
-    expect(pieceProblemOf({ code: '22023' })).toBe('invalid');
-    expect(pieceProblemOf({ code: 'P0002' })).toBe('gone');
-    expect(pieceProblemOf({ code: 'XX000' })).toBe('failed');
-    expect(pieceProblemOf({})).toBe('failed');
   });
 });
 

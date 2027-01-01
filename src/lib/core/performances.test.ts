@@ -8,7 +8,6 @@ import {
   performanceActionsFor,
   performanceDialogCopy,
   performanceIdOf,
-  performanceProblemOf,
   performanceTimesOf,
   performanceWhen,
   addToPerformanceChoices,
@@ -163,19 +162,6 @@ describe('performance ids', () => {
     expect(performanceIdOf('w1')).toBeNull();
     expect(performanceIdOf('')).toBeNull();
     expect(performanceIdOf('5d34142f-5d7d-4ea8-9e80-2d9b7a5e4c11&x=1')).toBeNull();
-  });
-});
-
-describe('performanceProblemOf', () => {
-  it('maps the database refusals', () => {
-    expect(performanceProblemOf({ code: '42501' })).toBe('not-allowed');
-    expect(performanceProblemOf({ code: '23505', hint: 'duplicate' })).toBe('duplicate');
-    expect(performanceProblemOf({ code: '23505' })).toBe('already-in');
-    expect(performanceProblemOf({ code: '22023', hint: 'invalid' })).toBe('invalid');
-    expect(performanceProblemOf({ code: '22023', hint: 'stale-list' })).toBe('list-changed');
-    expect(performanceProblemOf({ code: 'P0002' })).toBe('gone');
-    expect(performanceProblemOf({ code: '23503' })).toBe('gone');
-    expect(performanceProblemOf({})).toBe('failed');
   });
 });
 

@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { randomInt } from 'node:crypto';
-import { serviceClient } from '../contract/support';
+import { removeVoicePartsNamed, valueOf, voicePartId } from './choir';
 import {
   isDesktopLayout,
   openNavigation,
@@ -12,10 +12,6 @@ import {
 const freshPart = () => {
   const number = randomInt(10, 100).toString();
   return { name: `Mezzo ${number}`, label: `M${number}` };
-};
-
-const removePartsNamed = async (names: readonly string[]): Promise<void> => {
-  await serviceClient().from('voice_parts').delete().in('name', names);
 };
 
 const openVoiceParts = async (page: Page): Promise<void> => {
@@ -117,7 +113,7 @@ test.describe('the Voice Parts tab', () => {
 
       await expect(rowOf(page, part.name)).toHaveCount(0);
     } finally {
-      await removePartsNamed([part.name]);
+      await removeVoicePartsNamed([part.name]);
     }
   });
 
@@ -144,7 +140,7 @@ test.describe('the Voice Parts tab', () => {
       await dialog.getByRole('button', { name: 'Add Voice Part' }).click();
       await expect(rowOf(page, part.name)).toBeVisible();
     } finally {
-      await removePartsNamed([part.name]);
+      await removeVoicePartsNamed([part.name]);
     }
   });
 
@@ -166,7 +162,7 @@ test.describe('the Voice Parts tab', () => {
 
       await expect(rowOf(page, renamed)).toContainText(part.label);
     } finally {
-      await removePartsNamed([part.name, renamed]);
+      await removeVoicePartsNamed([part.name, renamed]);
     }
   });
 
@@ -202,7 +198,7 @@ test.describe('the Voice Parts tab', () => {
         expect(isAbove(await orderOf(page), part.name, 'Bass')).toBe(true);
         expect(isAbove(await orderOf(page), 'Tenor', 'Bass')).toBe(true);
       } finally {
-        await removePartsNamed([part.name]);
+        await removeVoicePartsNamed([part.name]);
       }
     });
 
@@ -228,7 +224,7 @@ test.describe('the Voice Parts tab', () => {
         await page.waitForLoadState('networkidle');
         expect(isAbove(await orderOf(page), part.name, above)).toBe(true);
       } finally {
-        await removePartsNamed([part.name]);
+        await removeVoicePartsNamed([part.name]);
       }
     });
   });
@@ -242,9 +238,7 @@ test.describe('the Voice Parts tab', () => {
       await page.getByRole('dialog').getByLabel('Name').fill(part.name);
       await page.getByRole('dialog').getByRole('button', { name: 'Add Voice Part' }).click();
       await expect(rowOf(page, part.name)).toBeVisible();
-      const added = await serviceClient().from('voice_parts').select('id').eq('name', part.name);
-      const id = added.data?.[0]?.id ?? '';
-      await manager.client.rpc('set_my_default_voice_part', { chosen: id });
+      await valueOf(manager.call('chooseVoicePart', { voicePart: await voicePartId(part.name) }));
       await page.reload();
       await page.waitForLoadState('networkidle');
 
@@ -255,7 +249,7 @@ test.describe('the Voice Parts tab', () => {
         '1 Singer has this as their default and will be asked to choose again',
       );
     } finally {
-      await removePartsNamed([part.name]);
+      await removeVoicePartsNamed([part.name]);
     }
   });
 });
@@ -282,8 +276,8 @@ test.describe('changing the default Voice Part', () => {
     await page.getByRole('button', { name: 'Save' }).click();
 
     await expect(page).toHaveURL('/');
-    const saved = await singer.client.rpc('my_default_voice_part');
-    expect(saved.data).toMatchObject({ name: 'Tenor' });
+    const me = await valueOf(singer.call('whoAmI'));
+    expect(me?.voicePart).toMatchObject({ name: 'Tenor' });
     await openNavigation(page);
     await expect(page.getByRole('button', { name: /^User menu for/ })).toContainText('Tenor');
   });

@@ -2,10 +2,10 @@
   import AlertMessage from '../../lib/components/AlertMessage.svelte';
   import GateScreen from '../../lib/components/GateScreen.svelte';
   import PrimaryButton from '../../lib/components/PrimaryButton.svelte';
-  import type { ActionData, PageData } from './$types';
+  import type { PageData } from './$types';
 
-  const { data, form }: { readonly data: PageData; readonly form: ActionData } = $props();
-  const problem = $derived(form?.problem ?? data.problem);
+  const { data }: { readonly data: PageData } = $props();
+  const problem = $derived(data.problem);
 </script>
 
 <GateScreen title="Sign in">

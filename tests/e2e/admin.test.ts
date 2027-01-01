@@ -1,12 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import {
-  createRoleAs,
-  makeAdmin,
-  signInNewManager,
-  serviceClient,
-  signInNewSinger,
-} from '../contract/support';
+import { createRole, giveRole, listedSinger, makeAdmin, signInNewSinger, valueOf } from './choir';
 import { openNavigation, signInAsApprovedSinger, signInAsSingerWith } from './support';
 
 test.describe('without manage-users', () => {
@@ -48,7 +42,7 @@ test.describe('with manage-users', () => {
 
   test('approves a Pending Singer with a Role picked from the list', async ({ page, context }) => {
     await signInAsSingerWith(context, ['manage-users']);
-    const pending = await signInNewSinger({ metadata: { full_name: 'Pat Pending' } });
+    const pending = await signInNewSinger('Pat Pending');
 
     await page.goto('/admin');
     // The Singers list can be long; interacting mid-hydration loses the click.
@@ -71,7 +65,7 @@ test.describe('with manage-users', () => {
     await expect(page.getByTestId('singer').filter({ hasText: pending.email })).toContainText(
       'Contributor',
     );
-    expect((await pending.client.rpc('my_permissions')).data).toEqual(['read', 'append']);
+    expect((await valueOf(pending.call('whoAmI')))?.permissions).toEqual(['read', 'append']);
   });
 
   test('shows a Role without read on the Pending row, and the Role picker keeps it ticked', async ({
@@ -81,8 +75,7 @@ test.describe('with manage-users', () => {
     await signInAsSingerWith(context, ['manage-users']);
     const pending = await signInNewSinger();
     const roleName = `Append only ${randomUUID()}`;
-    const roleId = await createRoleAs(await signInNewManager(), roleName, ['append']);
-    await serviceClient().from('singer_roles').insert({ singer_id: pending.id, role_id: roleId });
+    await giveRole(pending.id, await createRole(roleName, ['append']));
 
     await page.goto('/admin');
     // The Singers list can be long; interacting mid-hydration loses the click.
@@ -135,9 +128,7 @@ test.describe('with manage-users', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Decline' }).click();
 
     await expect(card).toHaveCount(0);
-    expect((await serviceClient().from('singers').select('id').eq('id', pending.id)).data).toEqual(
-      [],
-    );
+    expect(await listedSinger(pending.id)).toBeUndefined();
   });
 
   test('builds a Role, warns when it lacks read, and deletes it after a warning', async ({

@@ -1,0 +1,12 @@
+# Local settings for both Workers. Copy to .dev.vars, which git ignores. Everything is optional.
+
+# The choir's OAuth client at Google: only the real "Continue with Google" button needs it.
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+
+# Owners: every address, separated by commas or spaces. An address taken off the list stops being one.
+OWNER_EMAILS=
+
+# The largest Practice Track and Score a Singer may upload, in whole MiB.
+# UPLOAD_LIMIT_MIB=10
+# SCORE_UPLOAD_LIMIT_MIB=20

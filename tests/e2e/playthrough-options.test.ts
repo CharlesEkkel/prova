@@ -1,6 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { serviceClient } from '../contract/support';
+import {
+  addPerformance,
+  addPiece,
+  addTrack,
+  removePerformancesNamed,
+  removePiecesTitled,
+} from './choir';
+import type { PieceId } from '../../src/lib/core/pieces';
 import { signInAsApprovedSinger } from './support';
 
 const unique = (): string => randomUUID().slice(0, 8);
@@ -9,71 +16,27 @@ const unique = (): string => randomUUID().slice(0, 8);
 const made: { performances: string[]; pieces: string[] } = { performances: [], pieces: [] };
 
 test.afterEach(async () => {
-  await serviceClient().from('performances').delete().in('name', made.performances);
-  await serviceClient().from('pieces').delete().in('title', made.pieces);
+  await removePerformancesNamed(made.performances);
+  await removePiecesTitled(made.pieces);
   made.performances = [];
   made.pieces = [];
 });
 
-const voicePartId = async (name: string): Promise<string> => {
-  const { data, error } = await serviceClient()
-    .from('voice_parts')
-    .select('id')
-    .eq('name', name)
-    .single();
-  if (error) throw error;
-  return data.id;
-};
-
 /** A Practice Track for a Voice Part, or the Combined Track when no part is given. */
 type Track = { readonly part?: string };
 
-/** A Piece with these Practice Tracks listed (the Overview reads them, never plays them, so no file is stored). */
-const newPiece = async (title: string, tracks: readonly Track[] = []): Promise<string> => {
+/** A Piece with these Practice Tracks listed. */
+const newPiece = async (title: string, tracks: readonly Track[] = []): Promise<PieceId> => {
   made.pieces.push(title);
-  const { data, error } = await serviceClient()
-    .from('pieces')
-    .insert({ title, composer: 'Anon' })
-    .select('id')
-    .single();
-  if (error) throw error;
-  for (const track of tracks) {
-    const added = await serviceClient()
-      .from('practice_tracks')
-      .insert({
-        piece_id: data.id,
-        object_path: `${data.id}/${randomUUID()}.mp3`,
-        label: '',
-        voice_part_id: track.part === undefined ? null : await voicePartId(track.part),
-        kind: track.part === undefined ? null : 'part-only',
-      });
-    if (added.error) throw added.error;
-  }
-  return data.id;
+  const id = await addPiece(title);
+  for (const track of tracks) await addTrack(id, track);
+  return id;
 };
 
-/** A Performance holding these Pieces in this order, arranged by the service role. */
-const newPerformance = async (name: string, pieceIds: readonly string[] = []): Promise<string> => {
+/** A Performance holding these Pieces in this order. */
+const newPerformance = (name: string, pieceIds: readonly PieceId[] = []): Promise<string> => {
   made.performances.push(name);
-  const { data, error } = await serviceClient()
-    .from('performances')
-    .insert({ name, starts_at: '2030-06-01T18:00:00Z', ends_at: '2030-06-01T20:00:00Z' })
-    .select('id')
-    .single();
-  if (error) throw error;
-  if (pieceIds.length > 0) {
-    const entries = await serviceClient()
-      .from('performance_pieces')
-      .insert(
-        pieceIds.map((piece_id, index) => ({
-          performance_id: data.id,
-          piece_id,
-          position: index + 1,
-        })),
-      );
-    if (entries.error) throw entries.error;
-  }
-  return data.id;
+  return addPerformance(name, pieceIds);
 };
 
 const openOverview = async (page: Page, id: string) => {

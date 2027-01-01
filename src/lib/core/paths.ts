@@ -3,7 +3,7 @@
 import type { PerformanceId } from './performances';
 import type { PieceId } from './pieces';
 import type { PlaythroughOptions } from './playthrough';
-import type { TrackId } from './practice-tracks';
+import type { TrackId, TrackKind } from './practice-tracks';
 import type { ScoreId } from './scores';
 import type { SafePath } from './safe-path';
 
@@ -52,10 +52,8 @@ export const formActions = {
   roles: { create: 'create', update: 'update', delete: 'delete' },
   voiceParts: { add: 'add', update: 'update', reorder: 'reorder', remove: 'remove' },
   pieces: { create: 'create', update: 'update', delete: 'delete' },
-  tracks: { ticket: 'ticket', add: 'add', rename: 'rename', delete: 'delete' },
+  tracks: { rename: 'rename', delete: 'delete' },
   scores: {
-    ticket: 'scoreTicket',
-    add: 'scoreAdd',
     rename: 'scoreRename',
     makeChoir: 'scoreMakeChoir',
     delete: 'scoreDelete',
@@ -125,6 +123,43 @@ export const playthroughOptionsOf = (query: URLSearchParams): PlaythroughOptions
 
 /** The page of one Piece. */
 export const piecePath = (id: PieceId): string => `${paths.repertoire}/${id}`;
+
+/** Where a new file for a Piece is posted. The address says what it is, because the body is the file. */
+const uploadPath = (piece: PieceId, about: Readonly<Record<string, string | null>>): string => {
+  const given = Object.entries(about).flatMap(([name, value]) =>
+    value === null ? [] : [[name, value]],
+  );
+  return `${piecePath(piece)}/uploads?${new URLSearchParams(given).toString()}`;
+};
+
+/** Where to post a new Practice Track's audio. */
+export const trackUploadPath = (
+  piece: PieceId,
+  {
+    voicePartId,
+    kind,
+    label,
+    seconds,
+  }: {
+    readonly voicePartId: string | null;
+    readonly kind: TrackKind | null;
+    readonly label: string;
+    readonly seconds: number | null;
+  },
+): string =>
+  uploadPath(piece, {
+    upload: 'practice-track',
+    part: voicePartId,
+    kind,
+    label,
+    seconds: seconds?.toString() ?? null,
+  });
+
+/** Where to post a new Score's PDF. */
+export const scoreUploadPath = (
+  piece: PieceId,
+  { label, makeChoirScore }: { readonly label: string; readonly makeChoirScore: boolean },
+): string => uploadPath(piece, { upload: 'score', label, choir: makeChoirScore ? 'on' : null });
 
 /** The audio of one Practice Track: a stable address that only a signed-in Singer with `read` can play. */
 export const trackAudioPath = (piece: PieceId, track: TrackId): string =>

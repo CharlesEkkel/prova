@@ -1,7 +1,8 @@
 // The site Colour Theme: delivered on <html> by a one-hour cookie, changed by an Admin. The setting
 // is one row shared by every test, so these run one at a time, on one viewport, and put it back.
 import { expect, test, type Page } from '@playwright/test';
-import { serviceClient } from '../contract/support';
+import { owner, valueOf } from './choir';
+import type { ColourTheme } from '../../src/lib/core/colour-theme';
 import { signInAsApprovedSinger, signInAsSingerWith } from './support';
 
 test.describe.configure({ mode: 'serial' });
@@ -14,12 +15,8 @@ test.beforeEach(() => {
 
 const cookieName = 'prova-colour-theme';
 
-const setInDatabase = async (theme: string): Promise<void> => {
-  const { error } = await serviceClient()
-    .from('site_settings')
-    .update({ colour_theme: theme })
-    .not('colour_theme', 'is', null);
-  if (error) throw error;
+const setInDatabase = async (theme: ColourTheme): Promise<void> => {
+  await valueOf((await owner()).call('setColourTheme', { colourTheme: theme }));
 };
 
 test.afterEach(async () => {
@@ -217,7 +214,7 @@ test.describe('Admin > Appearance', () => {
     await page.getByRole('button', { name: 'Reset to the default' }).click();
 
     await expect.poll(() => accentOf(page)).toBe('forest');
-    const { data } = await serviceClient().from('site_settings').select('colour_theme').single();
-    expect(data?.colour_theme).toBe('forest');
+    const { colourTheme } = await valueOf((await owner()).call('siteSettings'));
+    expect(colourTheme).toBe('forest');
   });
 });

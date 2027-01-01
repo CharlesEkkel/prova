@@ -12,4 +12,4 @@ Anyone with `manage-users` could otherwise edit a Role they hold, or grant thems
 - Owners cannot be removed or have their Roles changed in the app; remove the email from the deployment instead.
 - No Role or Invite Link may hold `manage-admins`.
 - Becoming an Owner also stores an Admin grant, so a removed Owner stays an Admin.
-- Amended by ADR 0005: once Supabase is gone, enforcement is in the backend (the only thing that can open the database) instead of in Postgres. The app and its UI are still not trusted to enforce it.
+- Amended by ADR 0005: enforcement is in the backend (the only thing that can open the database) instead of in Postgres. The app and its UI are still not trusted to enforce it.

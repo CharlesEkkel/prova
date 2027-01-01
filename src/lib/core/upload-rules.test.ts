@@ -11,8 +11,6 @@ import {
   uploadLimitBytes,
   uploadLimitFrom,
   uploadLimitText,
-  uploadProblemOfResponse,
-  uploadProblemOfStatus,
   uploadRules,
 } from './upload-rules';
 
@@ -89,36 +87,6 @@ describe('the upload limit', () => {
 describe('where a track lives', () => {
   it('is under its Piece, named by the track', () => {
     expect(trackFilePath('piece', 'track', 'mp3')).toBe('piece/track.mp3');
-  });
-});
-
-describe('uploadProblemOfResponse', () => {
-  it('reads the status the storage service names in its body, since its HTTP status is 400', () => {
-    expect(uploadProblemOfResponse(400, '{"statusCode":"413","error":"Payload too large"}')).toBe(
-      'too-large',
-    );
-    expect(uploadProblemOfResponse(400, '{"statusCode":"415","error":"invalid_mime_type"}')).toBe(
-      'wrong-type',
-    );
-    expect(uploadProblemOfResponse(400, '{"statusCode":415}')).toBe('wrong-type');
-  });
-
-  it('falls back to the HTTP status when the body names none', () => {
-    expect(uploadProblemOfResponse(413, '')).toBe('too-large');
-    expect(uploadProblemOfResponse(415, '<html>Unsupported</html>')).toBe('wrong-type');
-    expect(uploadProblemOfResponse(500, '{"statusCode":"nonsense"}')).toBe('failed');
-    expect(uploadProblemOfResponse(0, '')).toBe('failed');
-  });
-});
-
-describe('uploadProblemOfStatus', () => {
-  it.each([
-    [413, 'too-large'],
-    [415, 'wrong-type'],
-    [400, 'failed'],
-    [500, 'failed'],
-  ])('reads status %i as %s', (status, problem) => {
-    expect(uploadProblemOfStatus(status)).toBe(problem);
   });
 });
 

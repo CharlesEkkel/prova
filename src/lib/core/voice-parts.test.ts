@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { suggestShortLabel, voicePartProblemOf } from './voice-parts';
+import { suggestShortLabel } from './voice-parts';
 
 describe('suggestShortLabel', () => {
   it('is the first letter, in capitals, plus any number', () => {
@@ -27,26 +27,5 @@ describe('suggestShortLabel', () => {
   it('is empty when the name has nothing to take a letter from', () => {
     expect(suggestShortLabel('   ')).toBe('');
     expect(suggestShortLabel('—')).toBe('');
-  });
-});
-
-describe('voicePartProblemOf', () => {
-  it.each([
-    [{ code: '42501', hint: null }, 'not-allowed'],
-    [{ code: '23505', hint: 'name-taken' }, 'name-taken'],
-    [{ code: '23505', hint: 'label-taken' }, 'label-taken'],
-    [{ code: '22023', hint: 'reserved' }, 'reserved'],
-    [{ code: '22023', hint: 'last-voice-part' }, 'last-one'],
-    [{ code: '22023', hint: 'has-tracks' }, 'has-tracks'],
-    [{ code: '22023', hint: 'stale-list' }, 'list-changed'],
-    [{ code: '22023', hint: 'invalid' }, 'invalid'],
-    [{ code: 'P0002', hint: null }, 'invalid'],
-    [{ code: '08006', hint: null }, 'failed'],
-  ])('reads %j as %s', (error, problem) => {
-    expect(voicePartProblemOf(error)).toBe(problem);
-  });
-
-  it('reads a failure with no code as failed', () => {
-    expect(voicePartProblemOf({})).toBe('failed');
   });
 });

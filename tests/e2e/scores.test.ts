@@ -3,74 +3,21 @@ import { randomUUID } from 'node:crypto';
 import { defaultScoreUploadLimitMiB, uploadLimitBytes } from '../../src/lib/core/upload-rules';
 import { silentMp3 } from '../audio-fixtures';
 import { pdfOfSize, samplePdf } from '../pdf-fixtures';
-import { serviceClient } from '../contract/support';
+import { addPiece, addScore, addTrack, removePiecesTitled } from './choir';
+import type { PieceId } from '../../src/lib/core/pieces';
 import { isDesktopLayout, signInAsApprovedSinger, signInAsSingerWith } from './support';
 
-const bucket = 'scores';
-
-/** Everything a test arranges, removed at the end. */
+/** The titles of the Pieces a test arranges, removed at the end with all they hold. */
 const pieces: string[] = [];
-const files: string[] = [];
-const trackFiles: string[] = [];
 
 test.afterAll(async () => {
-  const admin = serviceClient();
-  await admin.storage.from(bucket).remove(files);
-  await admin.storage.from('practice-tracks').remove(trackFiles);
-  await admin.from('pieces').delete().in('id', pieces);
+  await removePiecesTitled(pieces);
 });
 
-const newPiece = async (): Promise<{ readonly id: string; readonly title: string }> => {
+const newPiece = async (): Promise<{ readonly id: PieceId; readonly title: string }> => {
   const title = `Piece ${randomUUID().slice(0, 8)}`;
-  const { data, error } = await serviceClient()
-    .from('pieces')
-    .insert({ title, composer: 'Anon' })
-    .select('id')
-    .single();
-  if (error) throw error;
-  pieces.push(data.id);
-  return { id: data.id, title };
-};
-
-/** Adds a Score the way the app would have, arranged with the service role. */
-const addScore = async (
-  piece: string,
-  options: { readonly label?: string; readonly pages?: number; readonly choir?: boolean } = {},
-): Promise<string> => {
-  const admin = serviceClient();
-  const path = `${piece}/${randomUUID()}.pdf`;
-  const stored = await admin.storage
-    .from(bucket)
-    .upload(path, samplePdf(options.pages ?? 3), { contentType: 'application/pdf' });
-  if (stored.error) throw stored.error;
-  files.push(path);
-  const { data, error } = await admin
-    .from('scores')
-    .insert({
-      piece_id: piece,
-      object_path: path,
-      label: options.label ?? 'Full score',
-      is_choir_score: options.choir ?? false,
-    })
-    .select('id')
-    .single();
-  if (error) throw error;
-  return data.id;
-};
-
-/** A short Practice Track, so the audio can be started and can end. */
-const addTrack = async (piece: string, seconds: number): Promise<void> => {
-  const admin = serviceClient();
-  const path = `${piece}/${randomUUID()}.mp3`;
-  const stored = await admin.storage
-    .from('practice-tracks')
-    .upload(path, silentMp3(seconds), { contentType: 'audio/mpeg' });
-  if (stored.error) throw stored.error;
-  trackFiles.push(path);
-  const { error } = await admin
-    .from('practice_tracks')
-    .insert({ piece_id: piece, object_path: path, duration_seconds: seconds });
-  if (error) throw error;
+  pieces.push(title);
+  return { id: await addPiece(title), title };
 };
 
 const openPiece = async (page: Page, id: string): Promise<void> => {
@@ -274,7 +221,7 @@ test.describe('the full-screen viewer', () => {
   }) => {
     const piece = await newPiece();
     await addScore(piece.id);
-    await addTrack(piece.id, 2);
+    await addTrack(piece.id, { seconds: 2 });
     await signInAsApprovedSinger(context);
     await openPiece(page, piece.id);
 
@@ -291,7 +238,7 @@ test.describe('the full-screen viewer', () => {
   test('stays when the Singer reopens it after the song has ended', async ({ page, context }) => {
     const piece = await newPiece();
     await addScore(piece.id);
-    await addTrack(piece.id, 1);
+    await addTrack(piece.id, { seconds: 1 });
     await signInAsApprovedSinger(context);
     await openPiece(page, piece.id);
     await page.getByRole('button', { name: 'Start' }).click();

@@ -59,17 +59,3 @@ export const voicePartEditMessages: Readonly<Record<VoicePartEditProblem, string
   invalid: `A name is 1 to ${voicePartNameMaxLength.toString()} characters, and a short label is 1 to ${shortLabelMaxLength.toString()} letters or digits.`,
   failed: 'That did not work. Try again in a moment.',
 };
-
-/** What the database said when it refused: its error code and, for our rules, a hint naming the rule. */
-export type DatabaseRefusal = { readonly code?: string; readonly hint?: string | null };
-
-/** Which problem a refusal from the Voice Part functions means. */
-export const voicePartProblemOf = ({ code, hint }: DatabaseRefusal): VoicePartEditProblem => {
-  if (code === '42501') return 'not-allowed';
-  if (code === '23505') return hint === 'label-taken' ? 'label-taken' : 'name-taken';
-  if (code === '22023' && hint === 'reserved') return 'reserved';
-  if (code === '22023' && hint === 'last-voice-part') return 'last-one';
-  if (code === '22023' && hint === 'has-tracks') return 'has-tracks';
-  if (code === '22023' && hint === 'stale-list') return 'list-changed';
-  return code === '22023' || code === 'P0002' ? 'invalid' : 'failed';
-};

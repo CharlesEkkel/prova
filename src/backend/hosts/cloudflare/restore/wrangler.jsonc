@@ -1,0 +1,17 @@
+{
+  // Puts the deployed choir's database back to an earlier moment. Run from a computer signed in to
+  // the Cloudflare account, and never deployed: see "Restoring the database" in the README.
+  "$schema": "../../../../../node_modules/wrangler/config-schema.json",
+  "name": "prova-restore",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "services": [
+    {
+      "binding": "OPERATIONS",
+      "service": "prova-backend",
+      "entrypoint": "Operations",
+      // The deployed Worker, not one on this computer.
+      "remote": true,
+    },
+  ],
+}

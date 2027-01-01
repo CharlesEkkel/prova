@@ -10,14 +10,12 @@ import {
   sidebarPerformances,
 } from '../../lib/core/performances';
 import type { PieceSummary } from '../../lib/core/pieces';
+import { ask } from '../../lib/shell/backend';
 import { loadChoirTimeZone } from '../../lib/shell/choir-time-zone';
-import { loadOverview, loadPerformances } from '../../lib/shell/performances';
-import { loadRepertoire } from '../../lib/shell/pieces';
 import { valueOrNull } from '../../lib/shell/run';
-import { loadVoiceParts } from '../../lib/shell/voice-parts';
 import type { LayoutServerLoad } from './$types';
 
-export const load: LayoutServerLoad = async ({ locals: { visitor, supabase }, url }) => {
+export const load: LayoutServerLoad = async ({ locals: { visitor, services }, url }) => {
   // The gate lets only a ready Singer in here; anyone else goes back through it.
   if (visitor.stage !== 'ready') redirect(303, paths.home);
   const held = visitor.permissions;
@@ -25,13 +23,15 @@ export const load: LayoutServerLoad = async ({ locals: { visitor, supabase }, ur
   const overviewId = performanceIdOf(url.searchParams.get(overviewParam) ?? '');
 
   const [performances, choirTimeZone, repertoire, overview, voiceParts] = await Promise.all([
-    valueOrNull(loadPerformances(supabase)),
-    valueOrNull(loadChoirTimeZone(supabase)),
+    valueOrNull(services, ask('performances')),
+    valueOrNull(services, loadChoirTimeZone),
     // The New Performance dialog offers the Repertoire for its first Pieces.
-    mayCreate ? valueOrNull(loadRepertoire(supabase)) : Promise.resolve([]),
-    overviewId === null ? Promise.resolve(null) : valueOrNull(loadOverview(supabase, overviewId)),
+    mayCreate ? valueOrNull(services, ask('repertoire')) : Promise.resolve([]),
+    overviewId === null
+      ? Promise.resolve(null)
+      : valueOrNull(services, ask('performance', { id: overviewId })),
     // The Overview names the Voice Parts in what the Singer would hear.
-    overviewId === null ? Promise.resolve([]) : valueOrNull(loadVoiceParts(supabase)),
+    overviewId === null ? Promise.resolve([]) : valueOrNull(services, ask('voiceParts')),
   ]);
   if (
     performances === null ||
@@ -50,7 +50,7 @@ export const load: LayoutServerLoad = async ({ locals: { visitor, supabase }, ur
     showAdminLink: mayOpenAdmin(visitor.permissions),
     performances: sidebarPerformances(performances, new Date()),
     choirTimeZone,
-    // The database enforces these; they only decide what to show.
+    // The backend enforces these; they only decide what to show.
     mayCreatePerformance: mayCreate,
     mayChangeRunningOrder: mayChangeRunningOrder(held),
     performanceActions: performanceActionsFor(held),

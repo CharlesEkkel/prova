@@ -1,23 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { serviceClient } from '../contract/support';
+import { addPiece, removePiecesTitled } from './choir';
 import { signInAsApprovedSinger, signInAsSingerWith } from './support';
 
 const unique = (): string => randomUUID().slice(0, 8);
-
-const removePiecesTitled = async (titles: readonly string[]): Promise<void> => {
-  await serviceClient().from('pieces').delete().in('title', titles);
-};
-
-const newPiece = async (title: string): Promise<string> => {
-  const { data, error } = await serviceClient()
-    .from('pieces')
-    .insert({ title, composer: 'Anon' })
-    .select('id')
-    .single();
-  if (error) throw error;
-  return data.id;
-};
 
 const openPiece = async (page: Page, id: string): Promise<void> => {
   await page.goto(`/repertoire/${id}`);
@@ -33,7 +19,7 @@ test.describe('editing a Piece from its own page', () => {
     const title = `Here ${unique()}`;
     const renamed = `There ${unique()}`;
     try {
-      const id = await newPiece(title);
+      const id = await addPiece(title);
       await signInAsSingerWith(context, ['update']);
       await openPiece(page, id);
 
@@ -62,8 +48,8 @@ test.describe('editing a Piece from its own page', () => {
     const title = `Mine ${unique()}`;
     const taken = `Taken ${unique()}`;
     try {
-      await serviceClient().from('pieces').insert({ title: taken, composer: 'Bach' });
-      const id = await newPiece(title);
+      await addPiece(taken, 'Bach');
+      const id = await addPiece(title);
       await signInAsSingerWith(context, ['update']);
       await openPiece(page, id);
 
@@ -88,14 +74,9 @@ test.describe('editing a Piece from its own page', () => {
   }) => {
     const title = `Level ${unique()}`;
     try {
-      const { data, error } = await serviceClient()
-        .from('pieces')
-        .insert({ title, composer: 'Anon', notes: 'Sing brightly.\n\nWatch the conductor.' })
-        .select('id')
-        .single();
-      if (error) throw error;
+      const id = await addPiece(title, 'Anon', 'Sing brightly.\n\nWatch the conductor.');
       await signInAsSingerWith(context, ['update']);
-      await openPiece(page, data.id);
+      await openPiece(page, id);
 
       const heading = await page.getByRole('heading', { level: 1 }).boundingBox();
       const button = await page.getByRole('button', { name: `Actions for ${title}` }).boundingBox();
@@ -112,7 +93,7 @@ test.describe('editing a Piece from its own page', () => {
   test('offers no edit menu to a Singer without update', async ({ page, context }) => {
     const title = `Plain ${unique()}`;
     try {
-      const id = await newPiece(title);
+      const id = await addPiece(title);
       await signInAsApprovedSinger(context);
       await openPiece(page, id);
 

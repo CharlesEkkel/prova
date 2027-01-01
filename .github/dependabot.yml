@@ -19,9 +19,6 @@ updates:
       # typescript-eslint does not support TypeScript 7 yet.
       - dependency-name: typescript
         update-types: ['version-update:semver-major']
-      # Supabase is being removed (#72).
-      - dependency-name: supabase
-      - dependency-name: '@supabase/*'
   - package-ecosystem: github-actions
     directory: /
     schedule:

@@ -1,12 +1,14 @@
 import { expect, test } from '@playwright/test';
 import { destinationCookie } from '../../src/lib/shell/destination-cookie';
-import { grantRole } from '../contract/support';
+import { grantRole, valueOf } from './choir';
 import {
   chooseVoicePart,
   signInAsApprovedSinger,
   signInAsNewSinger,
   signOutFromMenu,
 } from './support';
+
+const googleScreen = 'https://accounts.google.com/o/oauth2/v2/auth';
 
 test.describe('signed out', () => {
   test('a visitor to any page is sent to sign-in, remembering where they were headed', async ({
@@ -19,22 +21,36 @@ test.describe('signed out', () => {
     await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
   });
 
-  test('Continue with Google starts Google sign-in through Supabase and remembers the destination', async ({
+  test('Continue with Google goes to Google’s own sign-in screen and remembers the destination', async ({
     page,
     context,
   }) => {
-    // Stop at the hand-off to Supabase: Google itself is never involved in these tests.
-    await page.route('**/auth/v1/authorize**', (route) => route.abort());
-    const handOff = page.waitForRequest((request) => request.url().includes('/auth/v1/authorize'));
+    // Stop at the hand-off: Google itself is never involved in these tests.
+    await page.route(`${googleScreen}**`, (route) => route.abort());
+    const handOff = page.waitForRequest((request) => request.url().startsWith(googleScreen));
 
     await page.goto('/sign-in?next=%2Fpiece%2F3');
     await page.getByRole('button', { name: 'Continue with Google' }).click();
 
     const authorize = new URL((await handOff).url());
-    expect(authorize.searchParams.get('provider')).toBe('google');
-    expect(authorize.searchParams.get('redirect_to')).toBe('http://localhost:4173/auth/callback');
-    expect(authorize.searchParams.get('code_challenge')).not.toBeNull();
+    expect(Object.fromEntries(authorize.searchParams)).toMatchObject({
+      client_id: 'e2e-client',
+      redirect_uri: 'http://localhost:4173/auth/callback',
+      response_type: 'code',
+      scope: 'openid email profile',
+      code_challenge_method: 'S256',
+      code_challenge: expect.stringMatching(/^[\w-]{43}$/),
+      state: expect.stringMatching(/^[\w-]{43}$/),
+      nonce: expect.stringMatching(/^[\w-]{43}$/),
+    });
     const cookies = await context.cookies();
+    // What the sign-in must be finished with stays out of the page's reach.
+    const attempts = await context.cookies('http://localhost:4173/auth/callback');
+    expect(attempts.find(({ name }) => name === 'prova-sign-in')).toMatchObject({
+      httpOnly: true,
+      secure: true,
+      sameSite: 'Lax',
+    });
     expect(cookies.find(({ name }) => name === 'prova-next')?.value).toBe('/piece/3');
   });
 
@@ -42,8 +58,8 @@ test.describe('signed out', () => {
     page,
     context,
   }) => {
-    await page.route('**/auth/v1/authorize**', (route) => route.abort());
-    const handOff = page.waitForRequest((request) => request.url().includes('/auth/v1/authorize'));
+    await page.route(`${googleScreen}**`, (route) => route.abort());
+    const handOff = page.waitForRequest((request) => request.url().startsWith(googleScreen));
 
     await page.goto('/sign-in?next=https%3A%2F%2Fevil.example%2Fsteal');
     await page.getByRole('button', { name: 'Continue with Google' }).click();
@@ -118,8 +134,8 @@ test.describe('a new Singer', () => {
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page).toHaveURL('/anywhere');
 
-    const saved = await singer.client.rpc('my_default_voice_part');
-    expect(saved.data).toMatchObject({ name: 'Tenor', short_label: 'T' });
+    const me = await valueOf(singer.call('whoAmI'));
+    expect(me?.voicePart).toMatchObject({ name: 'Tenor', shortLabel: 'T' });
   });
 
   test('cannot skip the choice by opening another page', async ({ page, context }) => {
@@ -239,14 +255,32 @@ test.describe('a Pending Singer', () => {
 });
 
 test.describe('an approved Singer', () => {
-  test('can sign out from the app, and is then signed out', async ({ page, context }) => {
-    await signInAsApprovedSinger(context);
+  test('can sign out from the app, which ends the session itself and not only the cookie', async ({
+    page,
+    context,
+  }) => {
+    const singer = await signInAsApprovedSinger(context);
     await page.goto('/');
 
     await signOutFromMenu(page);
     await expect(page).toHaveURL('/sign-in');
+    expect(await valueOf(singer.call('whoAmI'))).toBeNull();
 
     await page.goto('/');
     await expect(page).toHaveURL('/sign-in');
+  });
+
+  test('has their session cookie renewed by a visit, out of reach of scripts and other sites', async ({
+    page,
+    context,
+  }) => {
+    await signInAsApprovedSinger(context);
+    await page.goto('/');
+
+    const session = (await context.cookies()).find(({ name }) => name === 'prova-session');
+    expect(session).toMatchObject({ httpOnly: true, secure: true, sameSite: 'Lax', path: '/' });
+    const days = ((session?.expires ?? 0) * 1000 - Date.now()) / (24 * 60 * 60 * 1000);
+    expect(days).toBeGreaterThan(29.9);
+    expect(days).toBeLessThanOrEqual(30);
   });
 });

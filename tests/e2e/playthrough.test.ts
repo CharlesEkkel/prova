@@ -1,72 +1,39 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { silentMp3 } from '../audio-fixtures';
-import { serviceClient } from '../contract/support';
+import {
+  addPerformance,
+  addPiece,
+  addTrack,
+  removePerformancesNamed,
+  removePiecesTitled,
+} from './choir';
+import type { PieceId } from '../../src/lib/core/pieces';
 import { signInAsApprovedSinger } from './support';
 
 const unique = (): string => randomUUID().slice(0, 8);
 
 /** Everything a test arranges, removed at the end so the shared database is left as it was found. */
-const made: { performances: string[]; pieces: string[]; files: string[] } = {
-  performances: [],
-  pieces: [],
-  files: [],
-};
+const made: { performances: string[]; pieces: string[] } = { performances: [], pieces: [] };
 
 test.afterEach(async () => {
-  const admin = serviceClient();
-  await admin.from('performances').delete().in('name', made.performances);
-  await admin.from('pieces').delete().in('title', made.pieces);
-  if (made.files.length > 0) await admin.storage.from('practice-tracks').remove(made.files);
+  await removePerformancesNamed(made.performances);
+  await removePiecesTitled(made.pieces);
   made.performances = [];
   made.pieces = [];
-  made.files = [];
 });
 
 /** A Piece with a Combined Track of a silent MP3 this many seconds long, or with no track at all. */
-const newPiece = async (title: string, seconds: number | null): Promise<string> => {
+const newPiece = async (title: string, seconds: number | null): Promise<PieceId> => {
   made.pieces.push(title);
-  const admin = serviceClient();
-  const { data, error } = await admin
-    .from('pieces')
-    .insert({ title, composer: 'Anon' })
-    .select('id')
-    .single();
-  if (error) throw error;
-  if (seconds !== null) {
-    const path = `${data.id}/${randomUUID()}.mp3`;
-    const stored = await admin.storage
-      .from('practice-tracks')
-      .upload(path, silentMp3(seconds), { contentType: 'audio/mpeg' });
-    if (stored.error) throw stored.error;
-    made.files.push(path);
-    const added = await admin
-      .from('practice_tracks')
-      .insert({ piece_id: data.id, object_path: path, duration_seconds: seconds });
-    if (added.error) throw added.error;
-  }
-  return data.id;
+  const id = await addPiece(title);
+  if (seconds !== null) await addTrack(id, { seconds });
+  return id;
 };
 
 /** A Performance holding these Pieces in this order. */
-const newPerformance = async (name: string, pieceIds: readonly string[]): Promise<string> => {
+const newPerformance = (name: string, pieceIds: readonly PieceId[]): Promise<string> => {
   made.performances.push(name);
-  const admin = serviceClient();
-  const { data, error } = await admin
-    .from('performances')
-    .insert({ name, starts_at: '2030-06-01T18:00:00Z', ends_at: '2030-06-01T20:00:00Z' })
-    .select('id')
-    .single();
-  if (error) throw error;
-  const entries = await admin.from('performance_pieces').insert(
-    pieceIds.map((piece_id, index) => ({
-      performance_id: data.id,
-      piece_id,
-      position: index + 1,
-    })),
-  );
-  if (entries.error) throw entries.error;
-  return data.id;
+  return addPerformance(name, pieceIds);
 };
 
 /** Opens the Performance's Overview and presses Play, as a Singer starts every Play-through. */

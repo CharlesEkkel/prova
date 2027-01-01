@@ -1,12 +1,11 @@
-import { fail, redirect } from '@sveltejs/kit';
-import { Effect } from 'effect';
-import { performanceMessages } from '../../../lib/core/performances';
+import { redirect } from '@sveltejs/kit';
 import { formActions, paths } from '../../../lib/core/paths';
+import { action } from '../../../lib/shell/form';
+import { performanceMessage } from '../../../lib/shell/messages';
 import {
   addPieceToPerformances,
   createPerformance,
   deletePerformance,
-  performanceForm,
   removePieceFromPerformance,
   reorderPerformance,
   updatePerformance,
@@ -19,23 +18,12 @@ export const load: PageServerLoad = () => redirect(303, paths.home);
 
 export const actions: Actions = {
   // Answers with the new Performance's id, so the dialog can open its Overview.
-  [formActions.performances.create]: ({ locals, request }) =>
-    Effect.runPromise(
-      createPerformance(locals.supabase, request).pipe(
-        Effect.match({
-          onFailure: (problem) => fail(400, { problem: performanceMessages[problem] }),
-          onSuccess: (id) => ({ id }),
-        }),
-      ),
-    ),
-  [formActions.performances.update]: ({ locals, request }) =>
-    performanceForm.command(updatePerformance, locals.supabase, request),
-  [formActions.performances.delete]: ({ locals, request }) =>
-    performanceForm.command(deletePerformance, locals.supabase, request),
-  [formActions.performances.addPiece]: ({ locals, request }) =>
-    performanceForm.command(addPieceToPerformances, locals.supabase, request),
-  [formActions.performances.removePiece]: ({ locals, request }) =>
-    performanceForm.command(removePieceFromPerformance, locals.supabase, request),
-  [formActions.performances.reorder]: ({ locals, request }) =>
-    performanceForm.command(reorderPerformance, locals.supabase, request),
+  [formActions.performances.create]: action(createPerformance, performanceMessage, (id) => ({
+    id,
+  })),
+  [formActions.performances.update]: action(updatePerformance, performanceMessage),
+  [formActions.performances.delete]: action(deletePerformance, performanceMessage),
+  [formActions.performances.addPiece]: action(addPieceToPerformances, performanceMessage),
+  [formActions.performances.removePiece]: action(removePieceFromPerformance, performanceMessage),
+  [formActions.performances.reorder]: action(reorderPerformance, performanceMessage),
 };

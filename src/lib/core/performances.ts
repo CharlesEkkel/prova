@@ -11,7 +11,6 @@ import {
   type WhatYouWouldHear,
 } from './playthrough';
 import type { PartNames } from './practice-tracks';
-import type { DatabaseRefusal } from './voice-parts';
 
 declare const performanceIdBrand: unique symbol;
 
@@ -275,15 +274,6 @@ export const performanceMessages: Readonly<Record<PerformanceProblem, string>> =
   'list-changed': 'Someone else changed this Performance. Its Pieces have been refreshed.',
   gone: 'That Performance or Piece no longer exists. The page has been refreshed.',
   failed: 'That did not work. Try again in a moment.',
-};
-
-/** Which problem a refusal from the Performance functions means. */
-export const performanceProblemOf = ({ code, hint }: DatabaseRefusal): PerformanceProblem => {
-  if (code === '42501') return 'not-allowed';
-  if (code === '23505') return hint === 'duplicate' ? 'duplicate' : 'already-in';
-  if (code === '22023') return hint === 'stale-list' ? 'list-changed' : 'invalid';
-  // 23503: a Piece or Performance named in the change was deleted meanwhile.
-  return code === 'P0002' || code === '23503' ? 'gone' : 'failed';
 };
 
 export type PerformanceDialogKind = 'new' | 'edit' | 'delete';

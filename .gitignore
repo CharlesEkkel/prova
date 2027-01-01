@@ -7,11 +7,9 @@ build
 /static/pdfjs/
 /playwright-report/
 /test-results/
-/supabase/.temp/
-/supabase/.branches/
 .env
 .env.*
-!.env.example
+.dev.vars
 
 # Claude Code: throwaway git worktrees (full nested checkouts) and personal permissions
 .claude/worktrees/

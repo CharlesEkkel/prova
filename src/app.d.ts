@@ -1,12 +1,14 @@
 import type { DndEvent } from 'svelte-dnd-action';
 import type { ColourTheme } from './lib/core/colour-theme';
 import type { Visitor } from './lib/shell/visitor';
-import type { Supabase } from './lib/shell/supabase';
+import type { Layer } from 'effect';
+import type { Services } from './lib/shell/backend';
 
 declare global {
   namespace App {
     interface Locals {
-      readonly supabase: Supabase;
+      /** The backend and the stored files, as whoever is asking. */
+      readonly services: Layer.Layer<Services>;
       readonly visitor: Visitor;
       /** The site Colour Theme this request is shown in. */
       readonly colourTheme: ColourTheme;

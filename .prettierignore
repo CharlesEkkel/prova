@@ -5,7 +5,6 @@ node_modules
 build
 static/pdfjs
 pnpm-lock.yaml
-supabase/.temp
 .claude
 playwright-report
 test-results

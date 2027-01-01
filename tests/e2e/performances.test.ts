@@ -1,6 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { serviceClient } from '../contract/support';
+import {
+  addPerformance,
+  addPiece,
+  owner,
+  removePerformancesNamed,
+  removePiecesTitled,
+  valueOf,
+} from './choir';
+import type { PieceId } from '../../src/lib/core/pieces';
 import {
   isDesktopLayout,
   openNavigation,
@@ -14,50 +22,26 @@ const unique = (): string => randomUUID().slice(0, 8);
 const made: { performances: string[]; pieces: string[] } = { performances: [], pieces: [] };
 
 test.afterEach(async () => {
-  await serviceClient().from('performances').delete().in('name', made.performances);
-  await serviceClient().from('pieces').delete().in('title', made.pieces);
+  await removePerformancesNamed(made.performances);
+  await removePiecesTitled(made.pieces);
   made.performances = [];
   made.pieces = [];
 });
 
-const newPiece = async (title: string): Promise<string> => {
+const newPiece = (title: string): Promise<PieceId> => {
   made.pieces.push(title);
-  const { data, error } = await serviceClient()
-    .from('pieces')
-    .insert({ title, composer: 'Anon' })
-    .select('id')
-    .single();
-  if (error) throw error;
-  return data.id;
+  return addPiece(title);
 };
 
-/** A Performance holding these Pieces in this order, arranged by the service role. */
-const newPerformance = async (
+/** A Performance holding these Pieces in this order. */
+const newPerformance = (
   name: string,
-  pieceIds: readonly string[] = [],
-  startsAt = '2030-06-01T18:00:00Z',
-  endsAt = '2030-06-01T20:00:00Z',
+  pieceIds: readonly PieceId[] = [],
+  startsAt?: string,
+  endsAt?: string,
 ): Promise<string> => {
   made.performances.push(name);
-  const { data, error } = await serviceClient()
-    .from('performances')
-    .insert({ name, starts_at: startsAt, ends_at: endsAt })
-    .select('id')
-    .single();
-  if (error) throw error;
-  if (pieceIds.length > 0) {
-    const entries = await serviceClient()
-      .from('performance_pieces')
-      .insert(
-        pieceIds.map((piece_id, index) => ({
-          performance_id: data.id,
-          piece_id,
-          position: index + 1,
-        })),
-      );
-    if (entries.error) throw entries.error;
-  }
-  return data.id;
+  return addPerformance(name, pieceIds, startsAt, endsAt);
 };
 
 const settle = async (page: Page): Promise<void> => {
@@ -387,10 +371,7 @@ test.describe('the Choir Time Zone', () => {
   test.skip(({ page }) => !isDesktopLayout(page), 'one project changes the shared setting');
 
   test.afterEach(async () => {
-    await serviceClient()
-      .from('site_settings')
-      .update({ choir_time_zone: 'UTC' })
-      .not('choir_time_zone', 'is', null);
+    await valueOf((await owner()).call('setChoirTimeZone', { choirTimeZone: 'UTC' }));
   });
 
   test('is set in Appearance by a Singer with manage-users, and Performance times follow it', async ({
