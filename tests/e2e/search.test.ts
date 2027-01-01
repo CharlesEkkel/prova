@@ -96,6 +96,10 @@ test.describe('global search', () => {
     await field(page).fill(`two ${word} ballad`);
     await expect(results(page)).toHaveText([new RegExp(ballad)]);
 
+    await field(page).fill(`${word} balald`);
+    await expect(results(page)).toHaveText([new RegExp(ballad)]);
+    await expect(palette(page).getByRole('status')).toHaveText('No exact match. These are close:');
+
     await field(page).fill(`${word} nowhere`);
     await expect(palette(page).getByText('Nothing matches')).toBeVisible();
     await expect(results(page)).toHaveCount(0);

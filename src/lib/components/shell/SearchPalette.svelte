@@ -7,7 +7,7 @@
   import { overviewLink, piecePath } from '../../core/paths';
   import type { SidebarEntry } from '../../core/performances';
   import type { PieceSummary } from '../../core/pieces';
-  import { matchingPerformances, matchingPieces } from '../../core/search';
+  import { find } from '../../core/search';
   import Btn from '../ui/Btn.svelte';
 
   const {
@@ -29,11 +29,12 @@
   });
 
   // A followed result closes the palette through the shell, as any navigation does.
+  const found = $derived(find({ performances, pieces }, search));
   const groups = $derived(
     [
       {
         name: 'Performances',
-        results: matchingPerformances(performances, search).map(({ id, name, venue }) => ({
+        results: found.performances.map(({ id, name, venue }) => ({
           id,
           href: overviewLink(id),
           name,
@@ -42,7 +43,7 @@
       },
       {
         name: 'Pieces',
-        results: matchingPieces(pieces, search).map(({ id, title, composer }) => ({
+        results: found.pieces.map(({ id, title, composer }) => ({
           id,
           href: piecePath(id),
           name: title,
@@ -51,6 +52,11 @@
       },
     ].filter(({ results }) => results.length > 0),
   );
+
+  const message = $derived.by(() => {
+    if (groups.length === 0) return 'Nothing matches';
+    return found.nearly ? 'No exact match. These are close:' : '';
+  });
 
   const onkeydown = (event: KeyboardEvent) => {
     if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
@@ -100,8 +106,14 @@
             {/snippet}
           </Dialog.Close>
         </div>
-        <p role="status" class={groups.length === 0 ? 'p-6 text-center text-sm' : 'sr-only'}>
-          {groups.length === 0 ? 'Nothing matches' : ''}
+        <p
+          role="status"
+          class={[
+            message === '' && 'sr-only',
+            groups.length === 0 ? 'p-6 text-center text-sm' : 'px-5 pt-3 text-sm',
+          ]}
+        >
+          {message}
         </p>
         <Command.List class="min-h-0 overflow-y-auto" aria-label="Results">
           <Command.Viewport class={groups.length === 0 ? '' : 'p-2'}>
