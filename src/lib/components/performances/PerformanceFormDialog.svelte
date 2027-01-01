@@ -8,12 +8,12 @@
   import { choirTimeOf, type ChoirTimeZone } from '../../core/choir-time';
   import { overviewLink, formActions, performanceActionPath } from '../../core/paths';
   import {
-    matchingPieces,
     performanceDialogCopy,
     toggleTicked,
     type PerformanceDetails,
   } from '../../core/performances';
   import type { PieceId, PieceSummary } from '../../core/pieces';
+  import { matchingPieces } from '../../core/search';
   import { submitPerformanceForm, type PerformanceFormOutcome } from '../../shell/enhance';
   import AlertMessage from '../AlertMessage.svelte';
   import Btn from '../ui/Btn.svelte';

@@ -157,7 +157,6 @@ test.describe('the app shell', () => {
     await page.waitForLoadState('networkidle');
     await openNavigation(page);
 
-    await expect(page.getByRole('button', { name: /search/i })).toHaveCount(0);
     await page.getByRole('button', { name: /^User menu for/ }).click();
     await expect(page.getByRole('menuitem')).toHaveText(['Change default Voice Part', 'Sign out']);
   });

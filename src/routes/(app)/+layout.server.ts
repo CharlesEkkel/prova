@@ -19,14 +19,13 @@ export const load: LayoutServerLoad = async ({ locals: { visitor, services }, ur
   // The gate lets only a ready Singer in here; anyone else goes back through it.
   if (visitor.stage !== 'ready') redirect(303, paths.home);
   const held = visitor.permissions;
-  const mayCreate = mayCreatePerformance(held);
   const overviewId = performanceIdOf(url.searchParams.get(overviewParam) ?? '');
 
   const [performances, choirTimeZone, repertoire, overview, voiceParts] = await Promise.all([
     valueOrNull(services, ask('performances')),
     valueOrNull(services, loadChoirTimeZone),
-    // The New Performance dialog offers the Repertoire for its first Pieces.
-    mayCreate ? valueOrNull(services, ask('repertoire')) : Promise.resolve([]),
+    // Search finds Pieces in it, and the New Performance dialog offers it for the first ones.
+    valueOrNull(services, ask('repertoire')),
     overviewId === null
       ? Promise.resolve(null)
       : valueOrNull(services, ask('performance', { id: overviewId })),
@@ -51,7 +50,7 @@ export const load: LayoutServerLoad = async ({ locals: { visitor, services }, ur
     performances: sidebarPerformances(performances, new Date()),
     choirTimeZone,
     // The backend enforces these; they only decide what to show.
-    mayCreatePerformance: mayCreate,
+    mayCreatePerformance: mayCreatePerformance(held),
     mayChangeRunningOrder: mayChangeRunningOrder(held),
     performanceActions: performanceActionsFor(held),
     pieceRowActions: pieceRowActionsFor(held),

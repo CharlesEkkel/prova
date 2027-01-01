@@ -1,7 +1,17 @@
 <script lang="ts">
   import { page } from '$app/state';
   import { Collapsible } from 'bits-ui';
-  import { Calendar, ChevronDown, House, Library, Plus, ShieldCheck, Star } from '@lucide/svelte';
+  import {
+    Calendar,
+    ChevronDown,
+    House,
+    Library,
+    Plus,
+    Search,
+    ShieldCheck,
+    Star,
+  } from '@lucide/svelte';
+  import { onMount } from 'svelte';
   import { isActive, mainNavigation, type NavItem } from '../../core/navigation';
   import { overviewLink } from '../../core/paths';
   import type { ShellData } from '../../core/shell';
@@ -12,7 +22,17 @@
   const {
     shell,
     onNewPerformance,
-  }: { readonly shell: ShellData; readonly onNewPerformance: () => void } = $props();
+    onSearch,
+  }: {
+    readonly shell: ShellData;
+    readonly onNewPerformance: () => void;
+    readonly onSearch: () => void;
+  } = $props();
+
+  let shortcut = $state('Ctrl K');
+  onMount(() => {
+    if (/Mac|iP(hone|ad)/.test(navigator.userAgent)) shortcut = '⌘K';
+  });
 
   const link = (active: boolean) =>
     `flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm ${
@@ -34,6 +54,17 @@
     <Logo />
     <span class="text-lg font-semibold tracking-tight">Prova</span>
   </div>
+
+  <button
+    type="button"
+    aria-keyshortcuts="Control+K Meta+K"
+    class="mt-2 flex min-h-11 shrink-0 items-center gap-3 rounded-lg border bg-white px-3 text-sm text-zinc-600 hover:bg-zinc-200/60 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/70"
+    onclick={onSearch}
+  >
+    <Search size={16} aria-hidden="true" />
+    Search
+    <kbd class="ml-auto hidden text-xs lg:inline" aria-hidden="true">{shortcut}</kbd>
+  </button>
 
   <nav class="mt-2 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto" aria-label="Main">
     {#each mainNavigation(shell.showAdminLink) as item (item.key)}

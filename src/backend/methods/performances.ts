@@ -151,8 +151,8 @@ const performances = method({
       const sql = yield* SqlClient.SqlClient;
       const rows = yield* rowsAs(PerformanceRow, performanceRows(sql));
       return rows.map((row): SidebarPerformance => {
-        const { id, name, startsAt, endsAt, isMajor } = withMoments(row);
-        return { id, name, startsAt, endsAt, isMajor };
+        const { id, name, startsAt, endsAt, isMajor, venue } = withMoments(row);
+        return { id, name, startsAt, endsAt, isMajor, venue };
       });
     }),
 });

@@ -243,6 +243,7 @@ describe('reading Performances', () => {
       'isMajor',
       'name',
       'startsAt',
+      'venue',
     ]);
   });
 });

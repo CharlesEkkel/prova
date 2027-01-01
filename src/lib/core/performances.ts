@@ -32,6 +32,8 @@ export type SidebarPerformance = {
   readonly startsAt: Date;
   readonly endsAt: Date;
   readonly isMajor: boolean;
+  /** Empty when none was given. */
+  readonly venue: string;
 };
 
 export type SidebarEntry = SidebarPerformance & { readonly archived: boolean };
@@ -210,20 +212,6 @@ export const startsIn = (startsAt: Date, endsAt: Date, now: Date, zone: ChoirTim
   const days = dayNumber(startsAt, zone) - dayNumber(now, zone);
   if (days === 0) return 'Today';
   return days === 1 ? 'Tomorrow' : `In ${days.toString()} days`;
-};
-
-/** A Piece as the New Performance dialog offers it for the first Pieces. */
-type Findable = { readonly title: string; readonly composer: string };
-
-/** The Pieces whose title or composer contains `search`, ignoring case and outer spaces. */
-export const matchingPieces = <Piece extends Findable>(
-  pieces: readonly Piece[],
-  search: string,
-): readonly Piece[] => {
-  const wanted = search.trim().toLowerCase();
-  return pieces.filter(({ title, composer }) =>
-    `${title} ${composer}`.toLowerCase().includes(wanted),
-  );
 };
 
 /**
